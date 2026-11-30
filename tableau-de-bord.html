@@ -1,0 +1,868 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#006A4E">
+<title>Tableau de bord — École de la Chance</title>
+<style>
+:root{
+  --vert:#006A4E; --vert-f:#00543E; --jaune:#FFCE00;
+  --surface:#ffffff; --fond:#f2f4f3; --bord:#e3e7e5;
+  --texte:#191919; --texte-2:#666666; --grille:#edf0ef;
+  --s1:#257de0;            /* effectif — catégoriel 1 */
+  --s2:#f47230;            /* abandons — catégoriel 2 */
+  --bon:#0aac23; --att:#fbb315; --grave:#f18a59; --crit:#dc3c3d;
+  --q1:#cce3fd; --q2:#9dc8f7; --q3:#519ced; --q4:#2370cd; --q5:#0e3d7e;
+}
+@media (prefers-color-scheme:dark){
+  :root:where(:not([data-theme="light"])){
+    --surface:#1f2320; --fond:#141716; --bord:#333a36;
+    --texte:#efefef; --texte-2:#9c9c9c; --grille:#2b312e;
+    --s1:#338ced; --s2:#e76624;
+    --q1:#0e3d7e; --q2:#1757ac; --q3:#2370cd; --q4:#519ced; --q5:#9dc8f7;
+  }
+}
+:root[data-theme="dark"]{
+  --surface:#1f2320; --fond:#141716; --bord:#333a36;
+  --texte:#efefef; --texte-2:#9c9c9c; --grille:#2b312e;
+  --s1:#338ced; --s2:#e76624;
+  --q1:#0e3d7e; --q2:#1757ac; --q3:#2370cd; --q4:#519ced; --q5:#9dc8f7;
+}
+*{box-sizing:border-box;margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  background:var(--fond);color:var(--texte);font-size:15px;line-height:1.45}
+button{font-family:inherit;border:none;cursor:pointer;font-size:15px}
+a{color:var(--s1)}
+.ecran{display:none}.ecran.on{display:block}
+
+/* ---------------------------------------------------------- connexion */
+#ecran-connexion{min-height:100vh;display:none;place-items:center;padding:24px}
+#ecran-connexion.on{display:grid}
+.boite{background:var(--surface);border:1px solid var(--bord);border-radius:18px;
+  padding:30px;width:100%;max-width:410px}
+.boite h1{font-size:21px;margin-bottom:4px;color:var(--vert)}
+.boite p.sous{color:var(--texte-2);font-size:14px;margin-bottom:22px}
+label{display:block;font-size:12.5px;font-weight:700;text-transform:uppercase;
+  letter-spacing:.7px;color:var(--texte-2);margin:0 0 6px}
+input,select{width:100%;font-size:15.5px;padding:11px 12px;border:2px solid var(--bord);
+  border-radius:11px;background:var(--surface);color:var(--texte);font-family:inherit}
+input:focus,select:focus{outline:none;border-color:var(--vert)}
+.champ{margin-bottom:15px}
+.primaire{width:100%;padding:14px;font-weight:800;border-radius:12px;
+  background:var(--vert);color:#fff;margin-top:6px}
+.primaire:hover{background:var(--vert-f)}
+.err{color:var(--crit);font-size:14px;font-weight:600;min-height:20px;margin-top:8px}
+.ok{color:var(--bon);font-size:14px;font-weight:600;min-height:20px;margin-top:8px}
+
+/* -------------------------------------------------------------- cadre */
+header.bandeau{background:var(--surface);border-bottom:4px solid var(--jaune);
+  padding:12px 22px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.marque{font-weight:800;color:var(--vert);letter-spacing:.4px;font-size:15px;
+  text-transform:uppercase;line-height:1.1}
+.marque span{display:block;font-size:12px;color:var(--texte-2);font-weight:500;
+  text-transform:none;letter-spacing:0}
+nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+nav button{padding:9px 15px;border-radius:10px;background:transparent;
+  color:var(--texte-2);font-weight:700}
+nav button.on{background:var(--vert);color:#fff}
+nav button:hover:not(.on){background:var(--grille);color:var(--texte)}
+.qui{font-size:13px;color:var(--texte-2);text-align:right;line-height:1.3}
+.qui b{display:block;color:var(--texte);font-size:14px}
+.roledit{display:inline-block;font-size:11px;font-weight:800;text-transform:uppercase;
+  letter-spacing:.6px;padding:2px 7px;border-radius:6px;background:var(--grille);
+  color:var(--texte-2)}
+main{padding:22px;max-width:1240px;margin:0 auto}
+h2{font-size:17px;margin:26px 0 12px;font-weight:800}
+h2:first-child{margin-top:0}
+.note{color:var(--texte-2);font-size:13px;margin:-6px 0 12px}
+
+/* -------------------------------------------------------------- tuiles */
+.tuiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:12px}
+.tuile{background:var(--surface);border:1px solid var(--bord);border-radius:14px;padding:15px 16px}
+.tuile .v{font-size:31px;font-weight:800;line-height:1.05;letter-spacing:-.5px}
+.tuile .l{font-size:12.5px;color:var(--texte-2);margin-top:3px}
+.tuile.alerte .v{color:var(--crit)}
+.tuile.att .v{color:var(--att)}
+
+/* -------------------------------------------------------------- cartes */
+.carte{background:var(--surface);border:1px solid var(--bord);border-radius:16px;
+  padding:18px 20px;margin-bottom:16px}
+.carte h3{font-size:15px;font-weight:800;margin-bottom:2px}
+.carte .sous{font-size:12.5px;color:var(--texte-2);margin-bottom:14px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:900px){.duo{grid-template-columns:1fr}}
+.legende{display:flex;gap:16px;font-size:12.5px;color:var(--texte-2);margin-bottom:10px}
+.legende i{width:11px;height:11px;border-radius:3px;display:inline-block;margin-right:5px}
+
+/* -------------------------------------------------------------- tables */
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.6px;
+  color:var(--texte-2);font-weight:800;padding:7px 9px;border-bottom:2px solid var(--bord)}
+td{padding:8px 9px;border-bottom:1px solid var(--grille)}
+tr:last-child td{border-bottom:0}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tbody tr:hover{background:var(--grille)}
+.clic{cursor:pointer}
+.clic:hover{text-decoration:underline}
+.puce{display:inline-block;font-size:11.5px;font-weight:800;padding:2px 8px;
+  border-radius:20px;background:var(--grille);color:var(--texte-2)}
+.puce.ok{background:#e3f6e6;color:#0a6d18}
+.puce.att{background:#fdf1d6;color:#7a5600}
+.puce.crit{background:#fbe3e3;color:#9c1f20}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"]))
+  .puce.ok{background:#14311a;color:#6ddc7f}
+  :root:where(:not([data-theme="light"])) .puce.att{background:#3a2e10;color:#fbd27a}
+  :root:where(:not([data-theme="light"])) .puce.crit{background:#3a1b1c;color:#f08b8c}}
+
+/* -------------------------------------------------------------- alertes */
+.alertes{display:flex;flex-direction:column;gap:10px}
+.al{background:var(--surface);border:1px solid var(--bord);border-left:5px solid var(--s1);
+  border-radius:12px;padding:14px 16px}
+.al.abandon{border-left-color:var(--crit)}
+.al.maladie{border-left-color:var(--grave)}
+.al.permission{border-left-color:var(--s1)}
+.al .hd{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+.al .t{font-weight:800;text-transform:uppercase;font-size:11.5px;letter-spacing:.6px}
+.al.abandon .t{color:var(--crit)}.al.maladie .t{color:#9a4d1c}.al.permission .t{color:var(--s1)}
+.al .q{font-size:17px;font-weight:700}
+.al dl{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;font-size:13.5px;margin-top:8px}
+.al dt{color:var(--texte-2)}
+.al .actes{display:flex;gap:9px;margin-top:12px}
+.al .actes button{padding:8px 15px;border-radius:9px;font-weight:700}
+.b-val{background:var(--vert);color:#fff}
+.b-rej{background:var(--surface);border:2px solid var(--bord);color:var(--texte)}
+.vide{color:var(--texte-2);padding:28px;text-align:center;background:var(--surface);
+  border:1px dashed var(--bord);border-radius:14px}
+
+/* -------------------------------------------------------------- graphiques */
+svg{display:block;width:100%;height:auto;overflow:visible}
+.gr-axe{stroke:var(--grille);stroke-width:1}
+.gr-txt{fill:var(--texte-2);font-size:11.5px}
+.gr-val{fill:var(--texte);font-size:11.5px;font-weight:700}
+.gr-barre{rx:4;ry:4}
+.gr-barre:hover{opacity:.78}
+.infobulle{position:fixed;pointer-events:none;background:var(--texte);color:var(--surface);
+  font-size:12.5px;padding:7px 10px;border-radius:8px;opacity:0;transition:opacity .1s;
+  z-index:50;white-space:nowrap;font-weight:600}
+.infobulle.on{opacity:1}
+.bascule{background:transparent;color:var(--texte-2);font-size:12.5px;font-weight:700;
+  padding:4px 0;text-decoration:underline}
+.bandeau-essai{background:#fdf1d6;border:1px solid #e9cf8d;color:#6b5200;
+  border-radius:12px;padding:12px 16px;margin:14px 0;font-size:14px}
+.danger{border-color:var(--crit)}
+.danger h3{color:var(--crit)}
+.b-danger{background:var(--crit);color:#fff;padding:12px 18px;border-radius:11px;
+  font-weight:800}
+.b-danger[disabled]{background:#b9bfbc;cursor:not-allowed}
+.coches{display:grid;gap:9px;margin:4px 0 16px}
+.coches label{display:flex;gap:10px;align-items:flex-start;text-transform:none;
+  letter-spacing:0;font-size:14.5px;font-weight:500;color:var(--texte);cursor:pointer}
+.coches input{width:18px;height:18px;flex:none;margin-top:2px;accent-color:var(--crit)}
+.coches em{display:block;font-style:normal;font-size:12.5px;color:var(--texte-2)}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"]))
+  .bandeau-essai{background:#3a2e10;border-color:#5c4a1c;color:#fbd27a}}
+</style>
+</head>
+<body>
+
+<!-- ============================================================ connexion -->
+<section class="ecran on" id="ecran-connexion">
+  <div class="boite">
+    <h1>Tableau de bord</h1>
+    <p class="sous">École de la Chance — SWEDD+ · suivi de l’assiduité</p>
+    <div class="champ"><label for="c-id">Identifiant</label>
+      <input id="c-id" autocomplete="username" autocapitalize="none"></div>
+    <div class="champ"><label for="c-mdp">Mot de passe</label>
+      <input id="c-mdp" type="password" autocomplete="current-password"></div>
+    <button class="primaire" id="b-connexion">Se connecter</button>
+    <div class="err" id="c-err"></div>
+  </div>
+</section>
+
+<!-- ================================================================ cadre -->
+<section class="ecran" id="ecran-app">
+  <header class="bandeau">
+    <div class="marque">École de la Chance<span>Tableau de bord du programme</span></div>
+    <nav>
+      <button data-vue="apercu" class="on">Vue d’ensemble</button>
+      <button data-vue="alertes">Alertes <b id="n-alertes"></b></button>
+      <button data-vue="recherche">Recherche</button>
+      <button data-vue="service">Mise en service</button>
+      <button data-vue="compte">Mon compte</button>
+    </nav>
+    <div class="qui"><b id="q-nom"></b><span class="roledit" id="q-role"></span></div>
+  </header>
+  <main>
+    <div id="vue-apercu"></div>
+    <div id="vue-alertes" style="display:none"></div>
+    <div id="vue-recherche" style="display:none"></div>
+    <div id="vue-service" style="display:none"></div>
+    <div id="vue-compte" style="display:none"></div>
+  </main>
+</section>
+
+<div class="infobulle" id="bulle"></div>
+
+<script>
+/* ------------------------------------------------------------ configuration */
+var URL_SERVICE = 'https://script.google.com/macros/s/AKfycbymKeo3JEzTeNC9dTbK4UZQS2WLgMqUP4S44oF-QXD2_mGDoMvWDd6_mG-t_farvCI/exec';   /* adresse /exec du projet « Tableau de bord » */
+
+var $ = function (s) { return document.querySelector(s); };
+var etat = { jeton: '', nom: '', role: '', t: null, vue: 'apercu' };
+
+function envoyer(charge) {
+  charge.jeton = etat.jeton;
+  return fetch(URL_SERVICE, {
+    method: 'POST', redirect: 'follow',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(charge)
+  }).then(function (r) { return r.json(); });
+}
+
+function ech(t) {
+  return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
+}
+function nb(x) { return (x == null) ? '—' : String(x).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+function pc(x) { return (x == null) ? '—' : String(x).replace('.', ',') + ' %'; }
+
+/* ------------------------------------------------------------- connexion */
+$('#b-connexion').onclick = connecter;
+$('#c-mdp').onkeydown = function (e) { if (e.key === 'Enter') connecter(); };
+$('#c-id').onkeydown = function (e) { if (e.key === 'Enter') $('#c-mdp').focus(); };
+
+function connecter() {
+  var id = $('#c-id').value.trim(), mdp = $('#c-mdp').value;
+  if (!id || !mdp) { $('#c-err').textContent = 'Identifiant et mot de passe requis.'; return; }
+  $('#c-err').textContent = 'Vérification…';
+  envoyer({ action: 'connexion', id: id, mdp: mdp }).then(function (r) {
+    if (!r.ok) { $('#c-err').textContent = r.msg || 'Connexion impossible.'; return; }
+    etat.jeton = r.jeton; etat.nom = r.nom; etat.role = r.role;
+    $('#c-err').textContent = '';
+    $('#c-mdp').value = '';
+    $('#q-nom').textContent = r.nom;
+    $('#q-role').textContent = r.role === 'admin' ? 'administrateur' : 'lecture seule';
+    $('#ecran-connexion').classList.remove('on');
+    $('#ecran-app').classList.add('on');
+    if (r.mdpDefaut) { aller('compte'); setTimeout(function () {
+      $('#m-err').textContent = 'Vous utilisez encore le mot de passe de départ. Changez-le.'; }, 60); }
+    else aller('apercu');
+  }).catch(function () { $('#c-err').textContent = 'Service injoignable.'; });
+}
+
+/* ------------------------------------------------------------ navigation */
+document.querySelectorAll('nav button').forEach(function (b) {
+  b.onclick = function () { aller(b.getAttribute('data-vue')); };
+});
+
+function aller(vue) {
+  etat.vue = vue;
+  document.querySelectorAll('nav button').forEach(function (b) {
+    b.classList.toggle('on', b.getAttribute('data-vue') === vue); });
+  ['apercu', 'alertes', 'recherche', 'service', 'compte'].forEach(function (v) {
+    $('#vue-' + v).style.display = v === vue ? 'block' : 'none'; });
+  if (vue === 'apercu') chargerApercu();
+  if (vue === 'alertes') chargerAlertes();
+  if (vue === 'recherche') peindreRecherche();
+  if (vue === 'service') chargerService();
+  if (vue === 'compte') peindreCompte();
+}
+
+/* ============================================================ graphiques */
+var bulle = $('#bulle');
+function survol(el, texte) {
+  el.addEventListener('mousemove', function (e) {
+    bulle.textContent = texte;
+    bulle.classList.add('on');
+    bulle.style.left = Math.min(e.clientX + 14, window.innerWidth - 240) + 'px';
+    bulle.style.top = (e.clientY - 34) + 'px';
+  });
+  el.addEventListener('mouseleave', function () { bulle.classList.remove('on'); });
+}
+
+/**
+ * Barres horizontales groupées : une ou deux séries, valeurs écrites au bout.
+ * Les étiquettes directes sont obligatoires — l'orange de la seconde série
+ * passe sous 3:1 sur fond clair, le chiffre écrit porte alors l'information.
+ */
+function barres(cible, lignes, series) {
+  var H = 26, G = 9, L = 100, MG = 168, MD = 62;
+  var max = 1;
+  lignes.forEach(function (l) { series.forEach(function (s, k) {
+    max = Math.max(max, l.v[k] || 0); }); });
+  var hs = series.length * (H - (series.length > 1 ? 7 : 0)) + (series.length > 1 ? 4 : 0);
+  var haut = lignes.length * (hs + G) + 8;
+  var s = '<svg viewBox="0 0 760 ' + haut + '" role="img">';
+  lignes.forEach(function (l, i) {
+    var y = i * (hs + G);
+    s += '<text class="gr-txt" x="' + (MG - 10) + '" y="' + (y + hs / 2 + 4) +
+         '" text-anchor="end">' + ech(l.nom) + '</text>';
+    series.forEach(function (se, k) {
+      var v = l.v[k] || 0;
+      var w = Math.max(Math.round((760 - MG - MD) * v / max), v > 0 ? 3 : 0);
+      var hb = series.length > 1 ? (H - 7) : H;
+      var yb = y + k * (hb + 2);
+      s += '<rect class="gr-barre" data-b="' + ech(l.nom + ' — ' + se.nom + ' : ' + v) +
+           '" x="' + MG + '" y="' + yb + '" width="' + w + '" height="' + hb +
+           '" fill="' + se.c + '"></rect>';
+      s += '<text class="gr-val" x="' + (MG + w + 7) + '" y="' + (yb + hb / 2 + 4) + '">' +
+           nb(v) + '</text>';
+    });
+  });
+  s += '</svg>';
+  cible.innerHTML = s;
+  cible.querySelectorAll('[data-b]').forEach(function (r) {
+    survol(r, r.getAttribute('data-b')); });
+}
+
+/** Courbe du taux de présence, avec repère vertical au survol. */
+function courbe(cible, pts) {
+  if (!pts.length) { cible.innerHTML = '<p class="note">Aucun jour suivi pour l’instant.</p>'; return; }
+  var W = 760, H = 230, MG = 46, MD = 14, MH = 14, MB = 30;
+  var lx = W - MG - MD, ly = H - MH - MB;
+  // L'axe s'ajuste aux valeurs : un taux qui oscille entre 85 et 95 % serait
+  // illisible écrasé contre le haut d'une échelle 0–100. Les graduations sont
+  // chiffrées et la note sous le titre le dit, donc rien n'est masqué.
+  var vals = pts.map(function (p) { return p.taux; });
+  var bas = Math.max(0, Math.floor((Math.min.apply(null, vals) - 3) / 5) * 5);
+  var hautV = Math.min(100, Math.ceil((Math.max.apply(null, vals) + 3) / 5) * 5);
+  if (hautV - bas < 20) { bas = Math.max(0, hautV - 20); }
+  var pasG = (hautV - bas) / 4;
+  var x = function (i) { return MG + (pts.length === 1 ? lx / 2 : lx * i / (pts.length - 1)); };
+  var y = function (v) { return MH + ly * (1 - (v - bas) / (hautV - bas)); };
+  var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" id="svg-courbe">';
+  [0, 1, 2, 3, 4].map(function (k) { return Math.round(bas + k * pasG); }).forEach(function (g) {
+    s += '<line class="gr-axe" x1="' + MG + '" y1="' + y(g) + '" x2="' + (W - MD) +
+         '" y2="' + y(g) + '"></line>' +
+         '<text class="gr-txt" x="' + (MG - 8) + '" y="' + (y(g) + 4) +
+         '" text-anchor="end">' + g + ' %</text>';
+  });
+  var d = pts.map(function (p, i) { return (i ? 'L' : 'M') + x(i) + ' ' + y(p.taux); }).join(' ');
+  s += '<path d="' + d + '" fill="none" stroke="var(--s1)" stroke-width="2" ' +
+       'stroke-linejoin="round" stroke-linecap="round"></path>';
+  pts.forEach(function (p, i) {
+    s += '<circle cx="' + x(i) + '" cy="' + y(p.taux) + '" r="3.2" fill="var(--s1)" ' +
+         'stroke="var(--surface)" stroke-width="2"></circle>';
+  });
+  var pas = Math.ceil(pts.length / 12);
+  pts.forEach(function (p, i) {
+    if (i % pas) return;
+    s += '<text class="gr-txt" x="' + x(i) + '" y="' + (H - 9) + '" text-anchor="middle">' +
+         ech(p.jour) + '</text>';
+  });
+  s += '<line id="viseur" class="gr-axe" y1="' + MH + '" y2="' + (MH + ly) +
+       '" stroke="var(--texte-2)" style="display:none"></line>';
+  s += '<rect x="' + MG + '" y="' + MH + '" width="' + lx + '" height="' + ly +
+       '" fill="transparent" id="zone"></rect></svg>';
+  cible.innerHTML = s;
+  var svg = cible.querySelector('svg'), zone = cible.querySelector('#zone'),
+      vis = cible.querySelector('#viseur');
+  zone.addEventListener('mousemove', function (e) {
+    var b = svg.getBoundingClientRect();
+    var px = (e.clientX - b.left) / b.width * W;
+    var i = Math.round((px - MG) / (lx || 1) * (pts.length - 1));
+    i = Math.max(0, Math.min(pts.length - 1, i));
+    var p = pts[i];
+    vis.style.display = ''; vis.setAttribute('x1', x(i)); vis.setAttribute('x2', x(i));
+    bulle.textContent = p.jour + ' · ' + pc(p.taux) + ' de présence — ' +
+      p.p + ' présentes, ' + p.a + ' absentes, ' + p.j + ' justifiées';
+    bulle.classList.add('on');
+    bulle.style.left = Math.min(e.clientX + 14, window.innerWidth - 400) + 'px';
+    bulle.style.top = (e.clientY - 34) + 'px';
+  });
+  zone.addEventListener('mouseleave', function () {
+    vis.style.display = 'none'; bulle.classList.remove('on'); });
+}
+
+/** Croisement commune × métier : une seule teinte, du clair au foncé. */
+function carteChaleur(cible, c) {
+  if (!c.communes.length) { cible.innerHTML = ''; return; }
+  var max = 1;
+  c.cellules.forEach(function (r) { r.forEach(function (v) { max = Math.max(max, v); }); });
+  var pal = ['var(--q1)', 'var(--q2)', 'var(--q3)', 'var(--q4)', 'var(--q5)'];
+  var s = '<div style="overflow-x:auto"><table><thead><tr><th>Commune</th>';
+  c.metiers.forEach(function (m) {
+    s += '<th class="n" style="font-size:10.5px">' + ech(m) + '</th>'; });
+  s += '<th class="n">Total</th></tr></thead><tbody>';
+  c.communes.forEach(function (com, i) {
+    var tot = c.cellules[i].reduce(function (a, b) { return a + b; }, 0);
+    s += '<tr><td>' + ech(com) + '</td>';
+    c.cellules[i].forEach(function (v) {
+      var k = v === 0 ? -1 : Math.min(Math.floor(v / max * pal.length), pal.length - 1);
+      var fond = k < 0 ? 'transparent' : pal[k];
+      var enc = k >= 3 ? '#fff' : 'var(--texte)';
+      s += '<td class="n" style="background:' + fond + ';color:' + enc +
+           ';font-variant-numeric:tabular-nums">' + (v || '') + '</td>';
+    });
+    s += '<td class="n"><b>' + tot + '</b></td></tr>';
+  });
+  s += '</tbody></table></div>';
+  cible.innerHTML = s;
+}
+
+/* ========================================================= vue d'ensemble */
+function chargerApercu() {
+  var c = $('#vue-apercu');
+  if (!etat.t) c.innerHTML = '<p class="note">Chargement…</p>';
+  envoyer({ action: 'tableau' }).then(function (r) {
+    if (!r.ok) { c.innerHTML = '<div class="vide">' + ech(r.msg) + '</div>'; return; }
+    etat.t = r;
+    $('#n-alertes').textContent = r.enAttente ? '(' + r.enAttente + ')' : '';
+    peindreApercu();
+  }).catch(function () { c.innerHTML = '<div class="vide">Service injoignable.</div>'; });
+}
+
+function peindreApercu() {
+  var t = etat.t, c = $('#vue-apercu');
+  c.innerHTML =
+    '<div class="tuiles">' +
+      tuile(nb(t.totaux.actives), 'apprenantes actives') +
+      tuile(nb(t.totaux.abandons), 'abandons') +
+      tuile(pc(t.assiduite), 'assiduité moyenne') +
+      tuile(pc(t.regularite), 'régularité moyenne') +
+      tuile(nb(t.totaux.orange), 'alertes orange (3 absences)', 'att') +
+      tuile(nb(t.totaux.rouge), 'alertes rouges (6 absences)', 'alerte') +
+    '</div>' +
+    (t.debut ? '' : '<div class="bandeau-essai">Phase d’essai : la mise en service ' +
+      'n’est pas déclarée, donc <b>aucune absence automatique n’est posée</b>. ' +
+      'Les chiffres ci-dessous ne valent que pour vos tests. ' +
+      '<button class="bascule" id="b-vers-service">déclarer la mise en service</button>' +
+      '</div>') +
+    '<p class="note">Assiduité : part des jours suivis sans absence non justifiée. ' +
+    'Régularité : part des semaines suivies sans aucune absence. ' +
+    'Arrêté au ' + ech(t.arrete) + '. <button class="bascule" id="b-actualiser">Actualiser</button></p>' +
+
+    '<h2>Évolution de la présence</h2>' +
+    '<div class="carte"><h3>Taux de présence, jour par jour</h3>' +
+    '<div class="sous">Part des apprenantes présentes parmi celles dont la journée est ' +
+    'renseignée. L’axe vertical est cadré sur les valeurs observées, il ne part pas de zéro.</div>' +
+    '<div id="g-courbe"></div></div>' +
+
+    '<h2>Répartition des apprenantes</h2>' +
+    '<div class="duo">' +
+      '<div class="carte"><h3>Par commune d’atelier</h3>' +
+        legende() + '<div id="g-commune"></div></div>' +
+      '<div class="carte"><h3>Par métier</h3>' +
+        legende() + '<div id="g-metier"></div></div>' +
+    '</div>' +
+    '<div class="carte"><h3>Commune croisée avec le métier</h3>' +
+      '<div class="sous">Apprenantes actives. Plus la case est foncée, plus l’effectif est important.</div>' +
+      '<div id="g-croise"></div></div>' +
+
+    '<h2>Où se concentrent les difficultés</h2>' +
+    '<div class="duo">' +
+      '<div class="carte"><h3>5 ateliers aux absences les plus nombreuses</h3>' +
+        '<div id="t-abs"></div></div>' +
+      '<div class="carte"><h3>5 ateliers aux abandons les plus nombreux</h3>' +
+        '<div id="t-abd"></div></div>' +
+    '</div>' +
+    '<div class="carte"><h3>10 apprenantes les plus absentes</h3>' +
+      '<div id="t-gens"></div></div>';
+
+  courbe($('#g-courbe'), t.courbe);
+  var SE = [{ nom: 'actives', c: 'var(--s1)' }, { nom: 'abandons', c: 'var(--s2)' }];
+  barres($('#g-commune'), t.parCommune.map(function (x) {
+    return { nom: x.nom, v: [x.n, x.abandons] }; }), SE);
+  barres($('#g-metier'), t.parMetier.map(function (x) {
+    return { nom: x.nom, v: [x.n, x.abandons] }; }), SE);
+  carteChaleur($('#g-croise'), t.croise);
+
+  $('#t-abs').innerHTML = tableAteliers(t.topAteliersAbsences, 'abs', 'Absences');
+  $('#t-abd').innerHTML = tableAteliers(t.topAteliersAbandons, 'abd', 'Abandons');
+  $('#t-gens').innerHTML =
+    '<table><thead><tr><th>Apprenante</th><th>Atelier</th><th>Commune</th>' +
+    '<th class="n">Absences</th><th class="n">Justifiées</th><th class="n">Jours suivis</th>' +
+    '</tr></thead><tbody>' +
+    t.topApprenantes.map(function (g) {
+      return '<tr><td><a class="clic" data-mat="' + ech(g.mat) + '">' + ech(g.nom) +
+        '</a></td><td>' + ech(g.atelier) + '</td><td>' + ech(g.commune) +
+        '</td><td class="n"><b>' + g.abs + '</b></td><td class="n">' + g.just +
+        '</td><td class="n">' + g.saisis + '</td></tr>';
+    }).join('') + '</tbody></table>';
+
+  brancherLiens(c);
+  var bv = $('#b-vers-service');
+  if (bv) bv.onclick = function () { aller('service'); };
+  $('#b-actualiser').onclick = function () {
+    $('#vue-apercu').innerHTML = '<p class="note">Recalcul…</p>';
+    envoyer({ action: 'tableau', vider: true }).then(function (r) {
+      if (r.ok) { etat.t = r; peindreApercu(); } });
+  };
+}
+
+function tuile(v, l, cl) {
+  return '<div class="tuile ' + (cl || '') + '"><div class="v">' + v +
+         '</div><div class="l">' + l + '</div></div>';
+}
+function legende() {
+  return '<div class="legende"><span><i style="background:var(--s1)"></i>actives</span>' +
+         '<span><i style="background:var(--s2)"></i>abandons</span></div>';
+}
+function tableAteliers(L, champ, titre) {
+  if (!L.length) return '<p class="note">Rien à signaler.</p>';
+  return '<table><thead><tr><th>Atelier</th><th>Commune</th><th class="n">' + titre +
+    '</th></tr></thead><tbody>' + L.map(function (a) {
+      return '<tr><td><a class="clic" data-cle="' + ech(a.cle) + '">' +
+        ech(a.atelier || a.cle) + '</a></td><td>' + ech(a.commune) +
+        '</td><td class="n"><b>' + a[champ] + '</b></td></tr>'; }).join('') +
+    '</tbody></table>';
+}
+
+function brancherLiens(racine) {
+  racine.querySelectorAll('[data-mat]').forEach(function (a) {
+    a.onclick = function () { ouvrirApprenante(a.getAttribute('data-mat')); }; });
+  racine.querySelectorAll('[data-cle]').forEach(function (a) {
+    a.onclick = function () { ouvrirAtelier(a.getAttribute('data-cle')); }; });
+}
+
+/* ================================================================ alertes */
+function chargerAlertes(enAttente) {
+  var c = $('#vue-alertes');
+  c.innerHTML = '<p class="note">Chargement…</p>';
+  envoyer({ action: 'alertes', enAttente: !!enAttente }).then(function (r) {
+    if (!r.ok) { c.innerHTML = '<div class="vide">' + ech(r.msg) + '</div>'; return; }
+    var n = r.alertes.filter(function (a) { return a.statut === 'En attente'; }).length;
+    $('#n-alertes').textContent = n ? '(' + n + ')' : '';
+    c.innerHTML = '<h2>Signalements venus des ateliers</h2>' +
+      '<p class="note">Abandon, maladie, demande de permission. ' +
+      (etat.role === 'admin'
+        ? 'Valider un abandon retire aussitôt l’apprenante de l’application de sa responsable.'
+        : 'Votre profil permet de consulter : les décisions sont réservées aux administrateurs.') +
+      ' <button class="bascule" id="b-filtre">' +
+      (enAttente ? 'voir tout l’historique' : 'n’afficher que ce qui est en attente') +
+      '</button></p>' +
+      (r.alertes.length ? '<div class="alertes">' + r.alertes.map(carteAlerte).join('') + '</div>'
+                        : '<div class="vide">Aucun signalement.</div>');
+    $('#b-filtre').onclick = function () { chargerAlertes(!enAttente); };
+    c.querySelectorAll('[data-dec]').forEach(function (b) {
+      b.onclick = function () { decider(b.getAttribute('data-ligne'), b.getAttribute('data-dec')); };
+    });
+    brancherLiens(c);
+  });
+}
+
+function carteAlerte(a) {
+  var d = '';
+  if (a.motif) d += '<dt>Motif</dt><dd>' + ech(a.motif) + '</dd>';
+  if (a.debut) d += '<dt>Période</dt><dd>du ' + ech(a.debut) + ' au ' + ech(a.retour) + '</dd>';
+  if (a.demandeur) d += '<dt>Demandeur</dt><dd>' + ech(a.demandeur) +
+    (a.parente ? ' — ' + ech(a.parente) : '') + (a.contact ? ' · ' + ech(a.contact) : '') + '</dd>';
+  d += '<dt>Atelier</dt><dd>' + ech(a.atelier) + (a.resp ? ' · ' + ech(a.resp) : '') + '</dd>';
+  if (a.statut !== 'En attente')
+    d += '<dt>Suite</dt><dd>' + ech(a.statut) + (a.traite ? ' le ' + ech(a.traite) : '') +
+         (a.par ? ' par ' + ech(a.par) : '') + (a.note ? ' — ' + ech(a.note) : '') + '</dd>';
+  var actes = (a.statut === 'En attente' && etat.role === 'admin')
+    ? '<div class="actes"><button class="b-val" data-dec="Validé" data-ligne="' + a.ligne +
+      '">Valider</button><button class="b-rej" data-dec="Rejeté" data-ligne="' + a.ligne +
+      '">Rejeter</button></div>' : '';
+  return '<div class="al ' + ech(a.type) + '"><div class="hd">' +
+    '<span class="t">' + ech(a.type) + '</span>' +
+    '<span class="q"><a class="clic" data-mat="' + ech(a.mat) + '">' + ech(a.nom) + '</a></span>' +
+    '<span class="puce' + (a.statut === 'En attente' ? ' att' : '') + '">' + ech(a.statut) + '</span>' +
+    '<span class="puce">' + ech(a.date) + '</span></div>' +
+    '<dl>' + d + '</dl>' + actes + '</div>';
+}
+
+function decider(ligne, decision) {
+  if (decision === 'Validé' &&
+      !confirm('Valider ce signalement ? Un abandon validé retire l’apprenante ' +
+               'de l’application de sa responsable.')) return;
+  envoyer({ action: 'decision', ligne: Number(ligne), decision: decision }).then(function (r) {
+    alert(r.ok ? r.msg : (r.msg || 'Impossible.'));
+    etat.t = null;
+    chargerAlertes();
+  });
+}
+
+/* ============================================================== recherche */
+function peindreRecherche() {
+  var c = $('#vue-recherche');
+  if (c.getAttribute('data-prete')) return;
+  c.setAttribute('data-prete', '1');
+  c.innerHTML = '<h2>Rechercher</h2>' +
+    '<p class="note">Le nom d’une apprenante, son matricule, ou le nom d’un atelier.</p>' +
+    '<div class="carte"><div class="champ" style="margin:0">' +
+    '<input id="r-q" placeholder="AZIATO, SW26-13-05-0480, Beauty house…" autocomplete="off">' +
+    '</div></div><div id="r-res"></div>';
+  var minut = 0;
+  $('#r-q').oninput = function () {
+    clearTimeout(minut);
+    var q = this.value;
+    minut = setTimeout(function () { chercher(q); }, 260);
+  };
+}
+
+function chercher(q) {
+  if (q.trim().length < 2) { $('#r-res').innerHTML = ''; return; }
+  envoyer({ action: 'recherche', q: q }).then(function (r) {
+    if (!r.ok) return;
+    var s = '';
+    if (r.ateliers.length)
+      s += '<div class="carte"><h3>Ateliers</h3><table><tbody>' + r.ateliers.map(function (a) {
+        return '<tr><td><a class="clic" data-cle="' + ech(a.cle) + '">' + ech(a.nom) +
+          '</a></td><td>' + ech(a.commune) + '</td><td>' + ech(a.resp) + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+    if (r.gens.length)
+      s += '<div class="carte"><h3>Apprenantes</h3><table><thead><tr><th>Nom</th>' +
+        '<th>Matricule</th><th>Atelier</th><th>Métier</th><th>Statut</th></tr></thead><tbody>' +
+        r.gens.map(function (g) {
+          return '<tr><td><a class="clic" data-mat="' + ech(g.mat) + '">' + ech(g.nom) +
+            '</a></td><td>' + ech(g.mat) + '</td><td>' + ech(g.atelier) + '</td><td>' +
+            ech(g.metier) + '</td><td>' + puceStatut(g.statut) + '</td></tr>';
+        }).join('') + '</tbody></table></div>';
+    $('#r-res').innerHTML = s || '<div class="vide">Aucun résultat.</div>';
+    brancherLiens($('#r-res'));
+  });
+}
+
+function puceStatut(s) {
+  var k = String(s).toLowerCase() === 'active' ? 'ok'
+        : (String(s).toLowerCase() === 'abandon' ? 'crit' : '');
+  return '<span class="puce ' + k + '">' + ech(s) + '</span>';
+}
+
+/* --------------------------------------------------------- fiches détail */
+function ouvrirApprenante(mat) {
+  aller('recherche');
+  $('#r-res').innerHTML = '<p class="note">Chargement…</p>';
+  envoyer({ action: 'apprenante', matricule: mat }).then(function (r) {
+    if (!r.ok) { $('#r-res').innerHTML = '<div class="vide">' + ech(r.msg) + '</div>'; return; }
+    var f = r.fiche;
+    var jours = r.jours.map(function (j) {
+      var t = { P: 'présente', A: 'absente', J: 'justifiée', R: 'retard' }[j.code] || j.code;
+      var k = j.code === 'P' ? 'ok' : (j.code === 'A' ? 'crit' : 'att');
+      return '<span class="puce ' + k + '" title="' + ech(t) + '">' + ech(j.jour) + '</span>';
+    }).join(' ');
+    var sig = r.signalements.length
+      ? '<div class="alertes">' + r.signalements.map(carteAlerte).join('') + '</div>'
+      : '<p class="note">Aucun signalement la concernant.</p>';
+    $('#r-res').innerHTML =
+      '<div class="carte"><h3>' + ech(f.nom) + '</h3><div class="sous">' + ech(f.mat) +
+      ' · ' + ech(f.metier) + ' · ' + ech(f.atelier) + ' · ' + ech(f.commune) +
+      ' · responsable ' + ech(f.resp) + '</div>' +
+      '<div class="tuiles">' +
+        tuile(puceStatut(f.statut), 'statut') +
+        tuile(nb(f.presences), 'présences') +
+        tuile(nb(f.abs), 'absences', f.abs >= 6 ? 'alerte' : (f.abs >= 3 ? 'att' : '')) +
+        tuile(nb(f.just), 'absences justifiées') +
+        tuile(pc(f.assiduite), 'assiduité') +
+        tuile(pc(f.regularite), 'régularité') +
+      '</div>' +
+      (f.statut.toLowerCase() === 'abandon'
+        ? '<p class="note">Abandon' + (f.motif ? ' — ' + ech(f.motif) : '') +
+          (f.dateAbandon ? ', le ' + ech(f.dateAbandon) : '') + '.</p>'
+        : (etat.role === 'admin'
+          ? '<div class="actes" style="margin-top:14px"><button class="b-rej" id="b-abandon">' +
+            'Mettre en abandon</button></div>' : '')) +
+      '</div>' +
+      '<div class="carte"><h3>Journal des présences</h3>' +
+      '<div class="sous">Vert présente · rouge absente · orange justifiée</div>' +
+      (jours || '<p class="note">Aucun jour renseigné.</p>') + '</div>' +
+      '<div class="carte"><h3>Signalements</h3>' + sig + '</div>';
+    var b = $('#b-abandon');
+    if (b) b.onclick = function () {
+      var m = prompt('Motif (facultatif — laissez vide pour n’en indiquer aucun) :', '');
+      if (m === null) return;
+      if (!confirm('Mettre ' + f.nom + ' en abandon ? Sa carte ne sera plus scannable.')) return;
+      envoyer({ action: 'abandon', matricule: f.mat, motif: m }).then(function (x) {
+        alert(x.ok ? x.msg : (x.msg || 'Impossible.'));
+        etat.t = null;
+        if (x.ok) ouvrirApprenante(f.mat);
+      });
+    };
+    brancherLiens($('#r-res'));
+  });
+}
+
+function ouvrirAtelier(cle) {
+  aller('recherche');
+  $('#r-res').innerHTML = '<p class="note">Chargement…</p>';
+  envoyer({ action: 'atelier', cle: cle }).then(function (r) {
+    if (!r.ok) { $('#r-res').innerHTML = '<div class="vide">' + ech(r.msg) + '</div>'; return; }
+    var a = r.atelier;
+    var actives = r.gens.filter(function (g) { return g.statut.toLowerCase() === 'active'; });
+    $('#r-res').innerHTML =
+      '<div class="carte"><h3>' + ech(a.nom) + '</h3><div class="sous">' + ech(a.commune) +
+      ' · responsable ' + ech(a.resp) + (a.jours ? ' · travaille le ' + ech(a.jours) : '') +
+      '</div><div class="tuiles">' +
+        tuile(nb(actives.length), 'apprenantes actives') +
+        tuile(nb(r.gens.length - actives.length), 'sorties ou abandons') +
+      '</div></div>' +
+      '<div class="carte"><h3>Les apprenantes de l’atelier</h3>' +
+      '<table><thead><tr><th>Nom</th><th>Métier</th><th>Statut</th><th class="n">Absences</th>' +
+      '<th class="n">Justifiées</th><th class="n">Jours suivis</th><th class="n">Assiduité</th>' +
+      '</tr></thead><tbody>' + r.gens.map(function (g) {
+        return '<tr><td><a class="clic" data-mat="' + ech(g.mat) + '">' + ech(g.nom) +
+          '</a></td><td>' + ech(g.metier) + '</td><td>' + puceStatut(g.statut) +
+          '</td><td class="n">' + g.abs + '</td><td class="n">' + g.just +
+          '</td><td class="n">' + g.saisis + '</td><td class="n">' + pc(g.assiduite) +
+          '</td></tr>'; }).join('') + '</tbody></table></div>';
+    brancherLiens($('#r-res'));
+  });
+}
+
+/* ========================================================= mise en service */
+function chargerService() {
+  var c = $('#vue-service');
+  c.innerHTML = '<p class="note">Chargement…</p>';
+  envoyer({ action: 'service' }).then(function (r) {
+    if (!r.ok) { c.innerHTML = '<div class="vide">' + ech(r.msg) + '</div>'; return; }
+    peindreService(r);
+  });
+}
+
+function peindreService(r) {
+  var adm = etat.role === 'admin';
+  var q = r.compte;
+  $('#vue-service').innerHTML =
+    '<h2>Mise en service</h2>' +
+    (r.debut
+      ? '<div class="carte"><h3>En service depuis le ' + ech(r.debut) + '</h3>' +
+        '<div class="sous">Les apprenantes actives non scannées sont marquées ' +
+        'absentes à la clôture du soir.</div>'
+      : '<div class="carte"><h3>Phase d’essai</h3><div class="sous">La mise en ' +
+        'service n’est pas déclarée : le scan fonctionne, mais <b>aucune absence ' +
+        'automatique n’est posée</b>. Rien de ce qui est enregistré aujourd’hui ne ' +
+        'compte.</div>') +
+    (adm
+      ? '<div class="champ" style="max-width:260px"><label for="s-date">' +
+        'Date de démarrage officiel</label><input type="date" id="s-date" value="' +
+        ech(r.debut) + '"></div>' +
+        '<button class="primaire" style="max-width:260px" id="b-debut">Enregistrer</button>' +
+        (r.debut ? ' <button class="bascule" id="b-effacer-debut">revenir en phase d’essai</button>' : '') +
+        '<div class="err" id="s-err"></div>'
+      : '<p class="note">Seul un administrateur peut changer cette date.</p>') +
+    '</div>' +
+
+    '<h2>Effacer les enregistrements d’essai</h2>' +
+    '<div class="carte danger"><h3>Remise à zéro</h3>' +
+    '<div class="sous">À faire une seule fois, juste avant le démarrage officiel : ' +
+    'les cartes ne sont pas encore distribuées et les patronnes pas encore formées, ' +
+    'donc tout ce qui est enregistré aujourd’hui est du test. ' +
+    '<b>Une copie complète du classeur est prise avant le moindre effacement.</b></div>' +
+    (adm ? formulaireRaz(q) :
+      '<p class="note">Réservé aux administrateurs.</p>') +
+    '</div>' +
+    (r.derniere ? '<p class="note">Dernière remise à zéro : ' + ech(r.derniere) + '</p>' : '');
+
+  if (!adm) return;
+  $('#b-debut').onclick = function () {
+    envoyerDebut($('#s-date').value);
+  };
+  var be = $('#b-effacer-debut');
+  if (be) be.onclick = function () {
+    if (confirm('Revenir en phase d’essai ? Les absences automatiques s’arrêtent.'))
+      envoyerDebut('');
+  };
+  brancherRaz();
+}
+
+function envoyerDebut(v) {
+  envoyer({ action: 'debut', date: v }).then(function (x) {
+    $('#s-err').textContent = x.msg || '';
+    $('#s-err').className = x.ok ? 'ok' : 'err';
+    if (x.ok) { etat.t = null; setTimeout(chargerService, 900); }
+  });
+}
+
+var RAZ = [
+  ['presences', 'Les présences déjà scannées', 'cases', 'presences'],
+  ['scans', 'Le journal des scans', 'lignes', 'scans'],
+  ['signalements', 'Les signalements (abandons, maladies, permissions)', 'lignes', 'signalements'],
+  ['jours', 'Les jours de travail déclarés par les ateliers', 'ateliers', 'jours'],
+  ['pins', 'Les codes PIN des responsables — tous remis à 1234', 'comptes', 'responsables'],
+  ['mdp', 'Les mots de passe du tableau de bord — sauf le vôtre', 'comptes', 'utilisateurs']
+];
+
+function formulaireRaz(q) {
+  return '<div class="coches">' + RAZ.map(function (x) {
+    return '<label><input type="checkbox" class="raz" data-k="' + x[0] +
+      '" checked><span>' + ech(x[1]) +
+      '<em>' + nb(q[x[3]]) + ' ' + x[2] + ' aujourd’hui</em></span></label>';
+  }).join('') +
+  '<label><input type="checkbox" id="raz-sauv" checked><span>Prendre une copie ' +
+  'de sauvegarde du classeur avant d’effacer<em>Vivement conseillé. ' +
+  'Sans elle, rien n’est récupérable.</em></span></label></div>' +
+  '<div class="champ" style="max-width:320px"><label for="raz-c">Pour confirmer, ' +
+  'recopiez REMISE A ZERO</label><input id="raz-c" autocomplete="off" ' +
+  'placeholder="REMISE A ZERO"></div>' +
+  '<button class="b-danger" id="b-raz" disabled>Effacer définitivement</button>' +
+  '<div class="err" id="raz-err"></div>';
+}
+
+function brancherRaz() {
+  var ch = $('#raz-c'), b = $('#b-raz');
+  if (!ch) return;
+  ch.oninput = function () {
+    b.disabled = ch.value.trim().toUpperCase() !== 'REMISE A ZERO';
+  };
+  b.onclick = function () {
+    var quoi = {};
+    document.querySelectorAll('.raz').forEach(function (x) {
+      quoi[x.getAttribute('data-k')] = x.checked; });
+    var liste = RAZ.filter(function (x) { return quoi[x[0]]; })
+                   .map(function (x) { return '· ' + x[1]; }).join('\n');
+    if (!liste) { $('#raz-err').textContent = 'Rien n’a été coché.'; return; }
+    if (!confirm('Effacer définitivement :\n\n' + liste +
+                 '\n\nCette opération ne peut pas être annulée depuis ici.')) return;
+    b.disabled = true;
+    $('#raz-err').textContent = 'Effacement en cours, ne fermez pas la page…';
+    $('#raz-err').className = 'note';
+    envoyer({ action: 'raz', confirmation: ch.value,
+              sansSauvegarde: !$('#raz-sauv').checked, quoi: quoi }).then(function (x) {
+      if (!x.ok) {
+        $('#raz-err').textContent = x.msg; $('#raz-err').className = 'err';
+        b.disabled = false; return;
+      }
+      etat.t = null;
+      alert('Remise à zéro effectuée.\n\n' + x.fait.join('\n') +
+            (x.copie ? '\n\nLa sauvegarde est dans votre Drive.' : ''));
+      chargerService();
+    }).catch(function () {
+      $('#raz-err').textContent = 'Service injoignable. Vérifiez le classeur avant de relancer.';
+      $('#raz-err').className = 'err'; b.disabled = false;
+    });
+  };
+}
+
+/* ============================================================= mon compte */
+function peindreCompte() {
+  $('#vue-compte').innerHTML =
+    '<h2>Mon compte</h2>' +
+    '<div class="carte" style="max-width:460px">' +
+    '<h3>' + ech(etat.nom) + '</h3><div class="sous">' +
+    (etat.role === 'admin' ? 'Administrateur : accès complet, décisions comprises.'
+                           : 'Collaborateur : consultation seule.') + '</div>' +
+    '<div class="champ"><label for="m-a">Mot de passe actuel</label>' +
+    '<input id="m-a" type="password" autocomplete="current-password"></div>' +
+    '<div class="champ"><label for="m-n">Nouveau mot de passe</label>' +
+    '<input id="m-n" type="password" autocomplete="new-password"></div>' +
+    '<div class="champ"><label for="m-c">Confirmer</label>' +
+    '<input id="m-c" type="password" autocomplete="new-password"></div>' +
+    '<button class="primaire" id="b-mdp">Changer mon mot de passe</button>' +
+    '<div class="err" id="m-err"></div></div>' +
+    '<div class="carte" style="max-width:460px"><h3>Session</h3>' +
+    '<div class="sous">Fermer la session sur ce poste.</div>' +
+    '<button class="b-rej" id="b-sortir" style="padding:10px 16px;border-radius:9px">' +
+    'Fermer la session</button></div>';
+  $('#b-mdp').onclick = function () {
+    var a = $('#m-a').value, n = $('#m-n').value, c = $('#m-c').value;
+    if (n !== c) { $('#m-err').textContent = 'Les deux saisies diffèrent.'; return; }
+    if (n.length < 8) { $('#m-err').textContent = '8 caractères au moins.'; return; }
+    envoyer({ action: 'motdepasse', ancien: a, nouveau: n }).then(function (r) {
+      $('#m-err').textContent = r.msg || '';
+      $('#m-err').className = r.ok ? 'ok' : 'err';
+      if (r.ok) { $('#m-a').value = ''; $('#m-n').value = ''; $('#m-c').value = ''; }
+    });
+  };
+  $('#b-sortir').onclick = function () {
+    etat = { jeton: '', nom: '', role: '', t: null, vue: 'apercu' };
+    $('#ecran-app').classList.remove('on');
+    $('#ecran-connexion').classList.add('on');
+    $('#c-id').value = '';
+  };
+}
+</script>
+</body>
+</html>
