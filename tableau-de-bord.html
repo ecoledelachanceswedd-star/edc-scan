@@ -205,6 +205,16 @@ tbody tr:hover{background:var(--grille)}
 .b-val:hover{background:var(--vert-f)}
 .b-rej{background:var(--surface);border:2px solid var(--bord);color:var(--texte)}
 .b-rej:hover{border-color:var(--crit);color:var(--crit)}
+button.occupe{position:relative;color:transparent !important;pointer-events:none}
+button.occupe::after{content:"";position:absolute;top:50%;left:50%;width:17px;height:17px;
+  margin:-9px 0 0 -9px;border-radius:50%;border:2.5px solid rgba(255,255,255,.35);
+  border-top-color:#fff;animation:tourne .7s linear infinite}
+.b-rej.occupe::after{border-color:rgba(0,0,0,.18);border-top-color:var(--texte-2)}
+@keyframes tourne{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){button.occupe::after{animation-duration:2.4s}}
+.tri{display:flex;align-items:center;gap:9px;margin:0 0 14px;flex-wrap:wrap}
+.tri label{margin:0;white-space:nowrap}
+.tri select{width:auto;min-width:210px;padding:7px 10px;font-size:14px;border-width:1.5px}
 .vide{color:var(--texte-2);padding:30px;text-align:center;background:var(--surface);
   border:1px dashed var(--bord);border-radius:14px}
 
@@ -307,7 +317,7 @@ var URL_SERVICE = 'https://script.google.com/macros/s/AKfycbymKeo3JEzTeNC9dTbK4U
 
 var $ = function (s) { return document.querySelector(s); };
 var etat = { jeton: '', nom: '', role: '', t: null, vue: 'apercu',
-             filtreNotif: 'attente', defs: null };
+             filtreNotif: 'attente', triNotif: 'recent', defs: null, minuterie: 0 };
 
 function envoyer(charge) {
   charge.jeton = etat.jeton;
@@ -377,7 +387,23 @@ function connecter() {
                  e.className = 'err'; }
       }, 80);
     } else aller('apercu');
+    rafraichirCompteurs();
+    clearInterval(etat.minuterie);
+    etat.minuterie = setInterval(rafraichirCompteurs, 60000);
   }).catch(function () { $('#c-err').textContent = 'Service injoignable.'; });
+}
+
+/**
+ * Compteurs des pastilles, sans attendre qu'un onglet soit ouvert.
+ * Appel léger : il ne lit que la feuille Signalements, pas tout le tableau.
+ */
+function rafraichirCompteurs() {
+  if (!etat.jeton) return;
+  envoyer({ action: 'compteurs' }).then(function (r) {
+    if (!r || !r.ok) return;
+    majPastilles(r.nonLues, r.rouge === null || r.rouge === undefined
+      ? undefined : r.rouge);
+  }).catch(function () {});
 }
 
 /* ------------------------------------------------------------ navigation */
@@ -706,6 +732,7 @@ function chargerNotifs(filtre) {
     majPastilles(r.nonLues, undefined);
     var nonLues = r.alertes.filter(function (a) { return !a.lu; });
 
+    etat.notifs = r.alertes;
     c.innerHTML = '<h2>Notifications venues des ateliers</h2>' +
       '<p class="note">Abandon, maladie, demande de permission, reprise. ' +
       (etat.role === 'admin'
@@ -722,33 +749,79 @@ function chargerNotifs(filtre) {
         ? '<p class="note"><b>' + nonLues.length + '</b> signalement(s) jamais ouvert(s). ' +
           '<button class="bascule" id="b-lu">marquer tout comme lu</button></p>' : '') +
       (r.alertes.length
-        ? '<div class="alertes">' + r.alertes.map(carteAlerte).join('') + '</div>'
+        ? '<div class="tri"><label for="n-tri">Trier par</label>' +
+          '<select id="n-tri">' + OPT_TRI.map(function (o) {
+            return '<option value="' + o[0] + '"' +
+              (etat.triNotif === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
+          }).join('') + '</select>' +
+          '<span class="note" id="n-compte">' + r.alertes.length +
+          ' signalement(s) affiché(s)</span></div>' +
+          '<div class="alertes" id="n-liste">' +
+          trierNotifs(r.alertes).map(carteAlerte).join('') + '</div>'
         : '<div class="vide">' + (etat.filtreNotif === 'attente'
             ? 'Aucun signalement en attente. Tout est traité.'
             : 'Aucun signalement.') + '</div>');
 
     c.querySelectorAll('.onglets button').forEach(function (b) {
       b.onclick = function () { chargerNotifs(b.getAttribute('data-f')); }; });
+    var st = $('#n-tri');
+    if (st) st.onchange = function () {
+      etat.triNotif = st.value;
+      $('#n-liste').innerHTML = trierNotifs(etat.notifs).map(carteAlerte).join('');
+      brancherNotifs($('#vue-notifs'));
+    };
     var bl = $('#b-lu');
     if (bl) bl.onclick = function () {
       envoyer({ action: 'vu', lignes: nonLues.map(function (a) { return a.ligne; }) })
         .then(function (x) { majPastilles(x.nonLues, undefined);
                              chargerNotifs(etat.filtreNotif); });
     };
-    c.querySelectorAll('[data-dec]').forEach(function (b) {
-      b.onclick = function () {
-        ouvrirDecision(b.getAttribute('data-ligne'), b.getAttribute('data-dec'),
-                       b.getAttribute('data-type'), b.getAttribute('data-nom'),
-                       b.getAttribute('data-date'));
-      };
-    });
-    brancherLiens(c);
+    brancherNotifs(c);
 
     // ouvrir l'onglet revient à prendre connaissance : les non lus deviennent lus
     if (nonLues.length)
       envoyer({ action: 'vu', lignes: nonLues.map(function (a) { return a.ligne; }) })
         .then(function (x) { majPastilles(x.nonLues, undefined); });
   }).catch(function () { c.innerHTML = '<div class="vide">Service injoignable.</div>'; });
+}
+
+var OPT_TRI = [
+  ['recent', 'Les plus récents d’abord'],
+  ['ancien', 'Les plus anciens d’abord'],
+  ['type', 'Type de signalement'],
+  ['atelier', 'Atelier'],
+  ['nom', 'Nom de l’apprenante'],
+  ['statut', 'Statut, non traités d’abord']
+];
+
+var RANG_STATUT = { 'En attente': 0, 'Enregistré': 1, 'Validé': 2, 'Rejeté': 3 };
+
+function trierNotifs(L) {
+  var c = L.slice();
+  var par = etat.triNotif;
+  var fr = function (a, b) { return String(a).localeCompare(String(b), 'fr'); };
+  if (par === 'ancien') c.reverse();
+  else if (par === 'type') c.sort(function (a, b) {
+    return fr(TYPE_LIB[a.type] || a.type, TYPE_LIB[b.type] || b.type) ||
+           fr(b.date, a.date); });
+  else if (par === 'atelier') c.sort(function (a, b) {
+    return fr(a.atelier, b.atelier) || fr(b.date, a.date); });
+  else if (par === 'nom') c.sort(function (a, b) { return fr(a.nom, b.nom); });
+  else if (par === 'statut') c.sort(function (a, b) {
+    return (RANG_STATUT[a.statut] || 9) - (RANG_STATUT[b.statut] || 9) ||
+           fr(b.date, a.date); });
+  return c;
+}
+
+function brancherNotifs(c) {
+  c.querySelectorAll('[data-dec]').forEach(function (b) {
+    b.onclick = function () {
+      ouvrirDecision(b.getAttribute('data-ligne'), b.getAttribute('data-dec'),
+                     b.getAttribute('data-type'), b.getAttribute('data-nom'),
+                     b.getAttribute('data-date'));
+    };
+  });
+  brancherLiens(c);
 }
 
 function ongletNotif(f, lib, n, rouge) {
@@ -832,25 +905,31 @@ function ouvrirDecision(ligne, decision, type, nom, dateDefaut) {
       if (!dd.value) { $('#md-err').textContent = 'Indiquez la date de début.'; return; }
       charge.debut = dd.value;
     }
-    $('#md-ok').disabled = true;
-    $('#md-err').textContent = 'Enregistrement…';
-    $('#md-err').className = 'note';
+    $('#md-ok').classList.add('occupe');
+    $('#md-annuler').disabled = true;
+    $('#md-err').textContent = '';
     envoyer(charge).then(function (r) {
-      $('#md-ok').disabled = false;
+      $('#md-ok').classList.remove('occupe');
+      $('#md-annuler').disabled = false;
       if (!r.ok) { $('#md-err').textContent = r.msg || 'Impossible.';
                    $('#md-err').className = 'err'; return; }
       fermerModale();
       etat.t = null;
       chargerNotifs(etat.filtreNotif);
     }).catch(function () {
-      $('#md-ok').disabled = false;
+      $('#md-ok').classList.remove('occupe');
+      $('#md-annuler').disabled = false;
       $('#md-err').textContent = 'Service injoignable.';
       $('#md-err').className = 'err';
     });
   };
 }
 
-function fermerModale() { $('#modale').classList.remove('on'); }
+function fermerModale() {
+  $('#modale').classList.remove('on');
+  $('#md-ok').classList.remove('occupe');
+  $('#md-annuler').disabled = false;
+}
 $('#md-annuler').onclick = fermerModale;
 $('#modale').onclick = function (e) { if (e.target === $('#modale')) fermerModale(); };
 document.addEventListener('keydown', function (e) {
@@ -1170,8 +1249,9 @@ function peindreParametres(r) {
     });
   };
   $('#b-sortir').onclick = function () {
+    clearInterval(etat.minuterie);
     etat = { jeton: '', nom: '', role: '', t: null, vue: 'apercu',
-             filtreNotif: 'attente', defs: null };
+             filtreNotif: 'attente', triNotif: 'recent', defs: null, minuterie: 0 };
     $('#ecran-app').classList.remove('on');
     $('#ecran-connexion').classList.add('on');
     $('#c-id').value = '';
