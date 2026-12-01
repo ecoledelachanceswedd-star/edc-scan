@@ -1,5 +1,5 @@
 /**
- * École de la Chance — service worker de l'application de scan.
+ * École de la Chance, service worker de l'application de scan.
  *
  * Il ne sert qu'à une chose : que l'application s'ouvre quand le téléphone n'a
  * pas de réseau. Sans lui, la file d'attente des scans différés ne protège que
@@ -15,7 +15,7 @@
  * À chaque mise en ligne d'une nouvelle version de index.html, changer VERSION :
  * c'est ce qui déclenche le remplacement du cache sur les téléphones.
  */
-var VERSION = 'edc-scan-2026-11-28';
+var VERSION = 'edc-scan-2026-12-01';
 var COQUILLE = ['./', 'index.html', 'manifest.webmanifest'];
 
 self.addEventListener('install', function (e) {
