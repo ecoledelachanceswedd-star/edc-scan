@@ -15,7 +15,7 @@
  * À chaque mise en ligne d'une nouvelle version de index.html, changer VERSION :
  * c'est ce qui déclenche le remplacement du cache sur les téléphones.
  */
-var VERSION = 'edc-scan-2026-12-01b';
+var VERSION = 'edc-scan-2026-12-02';
 var COQUILLE = ['./', 'index.html', 'manifest.webmanifest'];
 
 self.addEventListener('install', function (e) {

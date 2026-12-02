@@ -908,7 +908,7 @@ $('#b-jours').onclick = function () {
   attente(true, 'Enregistrement…');
   envoyerAuth({ action: 'jours', jours: j }).then(function (r) {
     attente(false);
-    if (!r.ok) { $('#err-jours').textContent = r.msg || 'Enregistrement impossible.'; return; }
+    if (!r.ok) { $('#err-jours').textContent = messageErreur(r); return; }
     appliquer(r);
     bip(1050, 0.13);
     ecran('accueil');
@@ -922,6 +922,19 @@ $('#b-jours').onclick = function () {
   });
 };
 
+/**
+ * Message affiché à la responsable quand le serveur refuse.
+ * Le cas « ACTION » veut dire que le service Apps Script déployé est plus ancien
+ * que cette page : ce n'est pas une erreur de sa part, et elle ne peut rien y
+ * faire elle-même, inutile qu'elle recommence.
+ */
+function messageErreur(r) {
+  if (r && r.code === 'ACTION')
+    return 'Le service n’est pas à jour : prévenez l’administrateur, il doit le ' +
+           'redéployer. Recommencer ne changera rien.';
+  return (r && r.msg) || 'Enregistrement impossible.';
+}
+
 /* ------------------------------------- listes du jour, avec cache local */
 function listeEnCache() {
   try { return JSON.parse(lire('liste_' + etat.atelier) || 'null'); } catch (e) { return null; }
@@ -931,6 +944,7 @@ function rafraichirListe() {
   if (!etat.jeton) return;
   envoyerAuth({ action: 'liste' }).then(function (r) {
     if (r && r.ok) { appliquer(r); if ($('#ecran-liste').classList.contains('on')) peindreListe(); }
+    else if (r && r.code === 'ACTION') $('#a-info').textContent = messageErreur(r);
   }).catch(function () {
     if (!etat.liste) etat.liste = listeEnCache();
     appliquer({});
@@ -1184,7 +1198,7 @@ $('#b-form').onclick = function () {
   attente(true, 'Envoi…');
   envoyerAuth(charge).then(function (r) {
     attente(false);
-    if (!r.ok) { $('#err-form').textContent = r.msg || 'Envoi impossible.'; vibrer(200); return; }
+    if (!r.ok) { $('#err-form').textContent = messageErreur(r); vibrer(200); return; }
     appliquer(r);
     ecran('accueil');
     $('#a-info').textContent = r.msg || 'Signalement envoyé.';
