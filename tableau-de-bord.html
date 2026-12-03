@@ -1,0 +1,1348 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#006A4E">
+<title>Tableau de bord, École de la Chance</title>
+<style>
+:root{
+  --vert:#006A4E; --vert-f:#00543E; --jaune:#FFCE00;
+  --surface:#ffffff; --fond:#f2f4f3; --bord:#e3e7e5;
+  --texte:#191919; --texte-2:#666666; --grille:#edf0ef;
+  --s1:#257de0;            /* effectif, catégoriel 1 */
+  --s2:#f47230;            /* abandons, catégoriel 2 */
+  --bon:#0aac23; --att:#fbb315; --grave:#f18a59; --crit:#dc3c3d;
+  --q1:#cce3fd; --q2:#9dc8f7; --q3:#519ced; --q4:#2370cd; --q5:#0e3d7e;
+  --ombre:0 1px 2px rgba(16,24,20,.05),0 8px 24px rgba(16,24,20,.05);
+  --ombre-h:0 2px 4px rgba(16,24,20,.07),0 14px 34px rgba(16,24,20,.09);
+}
+@media (prefers-color-scheme:dark){
+  :root:where(:not([data-theme="light"])){
+    --surface:#1f2320; --fond:#141716; --bord:#333a36;
+    --texte:#efefef; --texte-2:#9c9c9c; --grille:#2b312e;
+    --s1:#338ced; --s2:#e76624;
+    --q1:#0e3d7e; --q2:#1757ac; --q3:#2370cd; --q4:#519ced; --q5:#9dc8f7;
+    --ombre:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3);
+    --ombre-h:0 2px 4px rgba(0,0,0,.5),0 14px 34px rgba(0,0,0,.42);
+  }
+}
+:root[data-theme="dark"]{
+  --surface:#1f2320; --fond:#141716; --bord:#333a36;
+  --texte:#efefef; --texte-2:#9c9c9c; --grille:#2b312e;
+  --s1:#338ced; --s2:#e76624;
+  --q1:#0e3d7e; --q2:#1757ac; --q3:#2370cd; --q4:#519ced; --q5:#9dc8f7;
+  --ombre:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3);
+  --ombre-h:0 2px 4px rgba(0,0,0,.5),0 14px 34px rgba(0,0,0,.42);
+}
+*{box-sizing:border-box;margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  background:var(--fond);color:var(--texte);font-size:15px;line-height:1.45}
+button{font-family:inherit;border:none;cursor:pointer;font-size:15px}
+a{color:var(--s1)}
+.ecran{display:none}.ecran.on{display:block}
+
+/* ---------------------------------------------------------- connexion */
+#ecran-connexion{min-height:100vh;display:none;place-items:center;padding:24px;
+  background:radial-gradient(1100px 520px at 12% -10%,rgba(0,106,78,.10),transparent 62%),
+             radial-gradient(900px 440px at 105% 108%,rgba(255,206,0,.14),transparent 60%)}
+#ecran-connexion.on{display:grid}
+.boite{background:var(--surface);border:1px solid var(--bord);border-radius:20px;
+  padding:32px;width:100%;max-width:415px;box-shadow:var(--ombre)}
+.boite h1{font-size:21px;margin-bottom:4px;color:var(--vert)}
+.boite p.sous{color:var(--texte-2);font-size:14px;margin-bottom:22px}
+label{display:block;font-size:12.5px;font-weight:700;text-transform:uppercase;
+  letter-spacing:.7px;color:var(--texte-2);margin:0 0 6px}
+input,select,textarea{width:100%;font-size:15.5px;padding:11px 12px;
+  border:2px solid var(--bord);border-radius:11px;background:var(--surface);
+  color:var(--texte);font-family:inherit}
+textarea{min-height:76px;resize:vertical;line-height:1.45}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--vert)}
+.champ{margin-bottom:15px}
+.primaire{width:100%;padding:14px;font-weight:800;border-radius:12px;
+  background:var(--vert);color:#fff;margin-top:6px}
+.primaire:hover{background:var(--vert-f)}
+.err{color:var(--crit);font-size:14px;font-weight:600;min-height:20px;margin-top:8px}
+.ok{color:var(--bon);font-size:14px;font-weight:600;min-height:20px;margin-top:8px}
+
+/* -------------------------------------------------------------- cadre */
+header.bandeau{background:var(--surface);border-bottom:4px solid var(--jaune);
+  padding:12px 22px;display:flex;align-items:center;gap:18px;flex-wrap:wrap;
+  position:sticky;top:0;z-index:30;box-shadow:0 1px 0 rgba(0,0,0,.03)}
+.marque{font-weight:800;color:var(--vert);letter-spacing:.4px;font-size:15px;
+  text-transform:uppercase;line-height:1.1}
+.marque span{display:block;font-size:12px;color:var(--texte-2);font-weight:500;
+  text-transform:none;letter-spacing:0}
+nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+nav button{padding:9px 15px;border-radius:10px;background:transparent;
+  color:var(--texte-2);font-weight:700;position:relative;transition:background .15s}
+nav button.on{background:var(--vert);color:#fff}
+nav button:hover:not(.on){background:var(--grille);color:var(--texte)}
+nav button .pastille{display:inline-block;vertical-align:1px;min-width:20px;height:20px;
+  margin-left:3px;padding:0 6px;border-radius:999px;background:var(--crit);color:#fff;
+  font-size:11.5px;font-weight:800;line-height:20px;text-align:center;
+  animation:pouls 2.4s ease-in-out infinite}
+nav button .pastille.doux{background:var(--att);color:#3f2c00;animation:none}
+nav button .pastille:empty{display:none}
+@keyframes pouls{0%,100%{transform:scale(1)}50%{transform:scale(1.11)}}
+@media (prefers-reduced-motion:reduce){nav button .pastille{animation:none}}
+.qui{font-size:13px;color:var(--texte-2);text-align:right;line-height:1.3}
+.qui b{display:block;color:var(--texte);font-size:14px}
+.roledit{display:inline-block;font-size:11px;font-weight:800;text-transform:uppercase;
+  letter-spacing:.6px;padding:2px 7px;border-radius:6px;background:var(--grille);
+  color:var(--texte-2)}
+main{padding:22px;max-width:1240px;margin:0 auto}
+h2{font-size:17px;margin:28px 0 12px;font-weight:800}
+h2:first-child{margin-top:0}
+.note{color:var(--texte-2);font-size:13px;margin:-6px 0 12px}
+
+/* --------------------------------------------------------------- hero */
+.hero{background:linear-gradient(135deg,var(--vert) 0%,#00805e 55%,#00946c 100%);
+  color:#fff;border-radius:20px;padding:20px 24px;margin-bottom:16px;
+  display:flex;align-items:center;gap:20px;flex-wrap:wrap;box-shadow:var(--ombre)}
+.hero .gros{font-size:36px;font-weight:800;letter-spacing:-1px;line-height:1}
+.hero .lib{font-size:13px;opacity:.88;margin-top:2px}
+.hero .sep{width:1px;align-self:stretch;background:rgba(255,255,255,.26)}
+.hero .fin{margin-left:auto;text-align:right;font-size:12.5px;opacity:.9}
+.hero .fin button{background:rgba(255,255,255,.17);color:#fff;font-size:12.5px;
+  font-weight:700;padding:6px 12px;border-radius:9px;margin-top:6px}
+.hero .fin button:hover{background:rgba(255,255,255,.28)}
+@media(max-width:700px){.hero .sep{display:none}.hero{gap:14px}}
+
+/* ------------------------------------------------------------- tuiles */
+.tuiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(176px,1fr));gap:12px}
+.tuile{background:var(--surface);border:1px solid var(--bord);border-radius:15px;
+  padding:15px 16px 15px 19px;position:relative;overflow:hidden;
+  box-shadow:var(--ombre);transition:transform .15s,box-shadow .15s}
+.tuile:hover{transform:translateY(-2px);box-shadow:var(--ombre-h)}
+.tuile::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;
+  background:var(--s1)}
+.tuile.att::before{background:var(--att)}
+.tuile.alerte::before{background:var(--crit)}
+.tuile.vert::before{background:var(--vert)}
+.tuile.orange::before{background:var(--s2)}
+.tuile .v{font-size:30px;font-weight:800;line-height:1.05;letter-spacing:-.5px}
+.tuile .l{font-size:12.5px;color:var(--texte-2);margin-top:3px}
+.tuile.alerte .v{color:var(--crit)}
+.tuile.att .v{color:#9a6a12}
+
+/* ------------------------------------------------------------- cartes */
+.carte{background:var(--surface);border:1px solid var(--bord);border-radius:16px;
+  padding:18px 20px;margin-bottom:16px;box-shadow:var(--ombre)}
+.carte h3{font-size:15px;font-weight:800;margin-bottom:2px}
+.carte .sous{font-size:12.5px;color:var(--texte-2);margin-bottom:14px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:900px){.duo{grid-template-columns:1fr}}
+.legende{display:flex;gap:16px;font-size:12.5px;color:var(--texte-2);margin-bottom:10px}
+.legende i{width:11px;height:11px;border-radius:3px;display:inline-block;margin-right:5px}
+
+/* ------------------------------------------------------------ onglets */
+.onglets{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.onglets button{padding:8px 14px;border-radius:999px;background:var(--surface);
+  border:1.5px solid var(--bord);color:var(--texte-2);font-weight:700;font-size:13.5px}
+.onglets button.on{background:var(--vert);border-color:var(--vert);color:#fff}
+.onglets button b{display:inline-block;margin-left:6px;padding:0 7px;border-radius:999px;
+  background:var(--grille);color:var(--texte-2);font-size:11.5px}
+.onglets button.on b{background:rgba(255,255,255,.26);color:#fff}
+.onglets button.rouge b{background:var(--crit);color:#fff}
+
+/* ------------------------------------------------------------ filtres */
+.filtres{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.filtres .champ{margin:0}
+
+/* ------------------------------------------------------------- tables */
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.6px;
+  color:var(--texte-2);font-weight:800;padding:7px 9px;border-bottom:2px solid var(--bord)}
+td{padding:8px 9px;border-bottom:1px solid var(--grille)}
+tr:last-child td{border-bottom:0}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tbody tr:hover{background:var(--grille)}
+.clic{cursor:pointer}
+.clic:hover{text-decoration:underline}
+.puce{display:inline-block;font-size:11.5px;font-weight:800;padding:2px 8px;
+  border-radius:20px;background:var(--grille);color:var(--texte-2)}
+.puce.ok{background:#e3f6e6;color:#0a6d18}
+.puce.att{background:#fdf1d6;color:#7a5600}
+.puce.crit{background:#fbe3e3;color:#9c1f20}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"]))
+  .puce.ok{background:#14311a;color:#6ddc7f}
+  :root:where(:not([data-theme="light"])) .puce.att{background:#3a2e10;color:#fbd27a}
+  :root:where(:not([data-theme="light"])) .puce.crit{background:#3a1b1c;color:#f08b8c}}
+
+/* ------------------------------------------------------- notifications */
+.alertes{display:flex;flex-direction:column;gap:12px}
+.al{background:var(--surface);border:1px solid var(--bord);border-left:5px solid var(--s1);
+  border-radius:14px;padding:15px 17px;box-shadow:var(--ombre);
+  transition:transform .15s,box-shadow .15s;animation:apparait .26s ease both}
+.al:hover{transform:translateY(-1px);box-shadow:var(--ombre-h)}
+@keyframes apparait{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.al{animation:none}}
+.al.abandon{border-left-color:var(--crit)}
+.al.maladie{border-left-color:var(--grave)}
+.al.permission{border-left-color:var(--s1)}
+.al.reprise{border-left-color:var(--bon)}
+.al.neuf{background:linear-gradient(90deg,rgba(220,60,61,.05),transparent 42%)}
+.al .hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:5px}
+.al .t{font-weight:800;text-transform:uppercase;font-size:11px;letter-spacing:.7px;
+  padding:3px 9px;border-radius:999px;background:var(--grille);color:var(--texte-2)}
+.al.abandon .t{background:#fbe3e3;color:#9c1f20}
+.al.maladie .t{background:#fdf1d6;color:#8a4c1c}
+.al.permission .t{background:#e4eefc;color:#1a5296}
+.al.reprise .t{background:#e3f6e6;color:#0a6d18}
+.al .q{font-size:17px;font-weight:700;flex:1;min-width:160px}
+.al .neufp{background:var(--crit);color:#fff;font-size:10.5px;font-weight:800;
+  padding:2px 8px;border-radius:999px;text-transform:uppercase;letter-spacing:.6px}
+.al dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-size:13.5px;margin-top:9px}
+.al dt{color:var(--texte-2)}
+.al .rep{margin-top:11px;padding:11px 13px;border-radius:12px;background:var(--grille);
+  font-size:13.5px;line-height:1.45;border-left:3px solid var(--vert)}
+.al .rep b{display:block;font-size:11px;letter-spacing:.5px;text-transform:uppercase;
+  color:var(--texte-2);margin-bottom:3px}
+.al .actes{display:flex;gap:9px;margin-top:13px;flex-wrap:wrap}
+.al .actes button{padding:9px 16px;border-radius:10px;font-weight:700}
+.b-val{background:var(--vert);color:#fff}
+.b-val:hover{background:var(--vert-f)}
+.b-rej{background:var(--surface);border:2px solid var(--bord);color:var(--texte)}
+.b-rej:hover{border-color:var(--crit);color:var(--crit)}
+button.occupe{position:relative;color:transparent !important;pointer-events:none}
+button.occupe::after{content:"";position:absolute;top:50%;left:50%;width:17px;height:17px;
+  margin:-9px 0 0 -9px;border-radius:50%;border:2.5px solid rgba(255,255,255,.35);
+  border-top-color:#fff;animation:tourne .7s linear infinite}
+.b-rej.occupe::after{border-color:rgba(0,0,0,.18);border-top-color:var(--texte-2)}
+@keyframes tourne{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){button.occupe::after{animation-duration:2.4s}}
+.tri{display:flex;align-items:center;gap:9px;margin:0 0 14px;flex-wrap:wrap}
+.tri label{margin:0;white-space:nowrap}
+.tri select{width:auto;min-width:210px;padding:7px 10px;font-size:14px;border-width:1.5px}
+.vide{color:var(--texte-2);padding:30px;text-align:center;background:var(--surface);
+  border:1px dashed var(--bord);border-radius:14px}
+
+/* -------------------------------------------------------- traitement */
+.boite-modale{position:fixed;inset:0;background:rgba(10,14,12,.5);display:none;
+  place-items:center;padding:20px;z-index:60}
+.boite-modale.on{display:grid}
+.modale{background:var(--surface);border-radius:18px;padding:24px;width:100%;
+  max-width:490px;box-shadow:var(--ombre-h);max-height:92vh;overflow:auto}
+.modale h3{font-size:17px;margin-bottom:4px}
+.modale .sous{font-size:13px;color:var(--texte-2);margin-bottom:16px}
+.modale .rangee{display:flex;gap:10px;margin-top:6px}
+.modale .rangee button{flex:1;padding:12px;border-radius:11px;font-weight:800}
+
+/* ------------------------------------------------------- graphiques */
+svg{display:block;width:100%;height:auto;overflow:visible}
+.gr-axe{stroke:var(--grille);stroke-width:1}
+.gr-txt{fill:var(--texte-2);font-size:11.5px}
+.gr-val{fill:var(--texte);font-size:11.5px;font-weight:700}
+.gr-barre{rx:4;ry:4}
+.gr-barre:hover{opacity:.78}
+.infobulle{position:fixed;pointer-events:none;background:var(--texte);color:var(--surface);
+  font-size:12.5px;padding:7px 10px;border-radius:8px;opacity:0;transition:opacity .1s;
+  z-index:70;white-space:nowrap;font-weight:600}
+.infobulle.on{opacity:1}
+.bascule{background:transparent;color:var(--texte-2);font-size:12.5px;font-weight:700;
+  padding:4px 0;text-decoration:underline}
+.bandeau-essai{background:#fdf1d6;border:1px solid #e9cf8d;color:#6b5200;
+  border-radius:14px;padding:13px 17px;margin:14px 0;font-size:14px}
+.danger{border-color:var(--crit)}
+.danger h3{color:var(--crit)}
+.b-danger{background:var(--crit);color:#fff;padding:12px 18px;border-radius:11px;
+  font-weight:800}
+.b-danger[disabled]{background:#b9bfbc;cursor:not-allowed}
+.coches{display:grid;gap:9px;margin:4px 0 16px}
+.coches label{display:flex;gap:10px;align-items:flex-start;text-transform:none;
+  letter-spacing:0;font-size:14.5px;font-weight:500;color:var(--texte);cursor:pointer}
+.coches input{width:18px;height:18px;flex:none;margin-top:2px;accent-color:var(--crit)}
+.coches em{display:block;font-style:normal;font-size:12.5px;color:var(--texte-2)}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"]))
+  .bandeau-essai{background:#3a2e10;border-color:#5c4a1c;color:#fbd27a}}
+</style>
+</head>
+<body>
+
+<!-- ============================================================ connexion -->
+<section class="ecran on" id="ecran-connexion">
+  <div class="boite">
+    <h1>Tableau de bord</h1>
+    <p class="sous">École de la Chance, suivi de l’assiduité.</p>
+    <div class="champ"><label for="c-id">Identifiant</label>
+      <input id="c-id" autocomplete="username" autocapitalize="none"></div>
+    <div class="champ"><label for="c-mdp">Mot de passe</label>
+      <input id="c-mdp" type="password" autocomplete="current-password"></div>
+    <button class="primaire" id="b-connexion">Se connecter</button>
+    <div class="err" id="c-err"></div>
+  </div>
+</section>
+
+<!-- ================================================================ cadre -->
+<section class="ecran" id="ecran-app">
+  <header class="bandeau">
+    <div class="marque">École de la Chance<span>Assiduité, SWEDD+ Grand Lomé</span></div>
+    <nav>
+      <button data-vue="apercu">Vue d’ensemble</button>
+      <button data-vue="notifs">Notifications <span class="pastille" id="n-notifs"></span></button>
+      <button data-vue="alertes">Alertes <span class="pastille doux" id="n-alertes"></span></button>
+      <button data-vue="recherche">Recherche</button>
+      <button data-vue="parametres">Paramètres</button>
+    </nav>
+    <div class="qui"><b id="q-nom"></b><span class="roledit" id="q-role"></span></div>
+  </header>
+  <main>
+    <div id="vue-apercu"></div>
+    <div id="vue-notifs" style="display:none"></div>
+    <div id="vue-alertes" style="display:none"></div>
+    <div id="vue-recherche" style="display:none"></div>
+    <div id="vue-parametres" style="display:none"></div>
+  </main>
+</section>
+
+<div class="infobulle" id="bulle"></div>
+
+<div class="boite-modale" id="modale">
+  <div class="modale">
+    <h3 id="md-titre"></h3>
+    <div class="sous" id="md-sous"></div>
+    <div id="md-corps"></div>
+    <div class="rangee">
+      <button class="b-rej" id="md-annuler">Annuler</button>
+      <button class="b-val" id="md-ok">Confirmer</button>
+    </div>
+    <div class="err" id="md-err"></div>
+  </div>
+</div>
+
+<script>
+/* ------------------------------------------------------------ configuration */
+var URL_SERVICE = 'https://script.google.com/macros/s/AKfycbwxLEXu1I0UOLVZvThMjl3kyPxwVgv-QBz5_YikfWb5wan9msNOoeVyjz6ls-NJ34UF/exec';   /* adresse /exec du projet « Tableau de bord » */
+
+var $ = function (s) { return document.querySelector(s); };
+var etat = { jeton: '', nom: '', role: '', t: null, vue: 'apercu',
+             filtreNotif: 'attente', triNotif: 'recent', defs: null, minuterie: 0 };
+
+function envoyer(charge) {
+  charge.jeton = etat.jeton;
+  return fetch(URL_SERVICE, {
+    method: 'POST', redirect: 'follow',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(charge)
+  }).then(function (r) { return r.json(); });
+}
+
+function ech(t) {
+  return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
+}
+function nb(x) { return (x == null) ? '-' : String(x).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+function pc(x) { return (x == null) ? '-' : String(x).replace('.', ',') + ' %'; }
+
+var MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet',
+            'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+
+/** « 1er décembre 2026 » à partir de « 2026-12-01 ». */
+function dateFr(iso) {
+  var t = String(iso || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}/.test(t)) return t;
+  var j = Number(t.slice(8, 10));
+  return (j === 1 ? '1er' : String(j)) + ' ' + MOIS[Number(t.slice(5, 7)) - 1] +
+         ' ' + t.slice(0, 4);
+}
+
+/** « 1er décembre 2026 à 09:25 » à partir de « 2026-12-01 09:25 ». */
+function momentFr(t) {
+  var p = String(t || '').trim().split(' ');
+  if (!p[0]) return '';
+  return dateFr(p[0]) + (p[1] ? ' à ' + p[1] : '');
+}
+
+/** Date du jour au format AAAA-MM-JJ, heure de Lomé. */
+function aujourdhui() {
+  var d = new Date();
+  return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) +
+         '-' + ('0' + d.getDate()).slice(-2);
+}
+
+/* ------------------------------------------------------------- connexion */
+$('#b-connexion').onclick = connecter;
+$('#c-mdp').onkeydown = function (e) { if (e.key === 'Enter') connecter(); };
+$('#c-id').onkeydown = function (e) { if (e.key === 'Enter') $('#c-mdp').focus(); };
+
+function connecter() {
+  var id = $('#c-id').value.trim(), mdp = $('#c-mdp').value;
+  if (!id || !mdp) { $('#c-err').textContent = 'Identifiant et mot de passe requis.'; return; }
+  $('#c-err').textContent = 'Vérification…';
+  envoyer({ action: 'connexion', id: id, mdp: mdp }).then(function (r) {
+    if (!r.ok) { $('#c-err').textContent = r.msg || 'Connexion impossible.'; return; }
+    etat.jeton = r.jeton; etat.nom = r.nom; etat.role = r.role;
+    $('#c-err').textContent = '';
+    $('#c-mdp').value = '';
+    $('#q-nom').textContent = r.nom;
+    $('#q-role').textContent = r.role === 'admin' ? 'administrateur' : 'lecture seule';
+    $('#ecran-connexion').classList.remove('on');
+    $('#ecran-app').classList.add('on');
+    if (r.mdpDefaut) {
+      aller('parametres');
+      setTimeout(function () {
+        var e = $('#m-err');
+        if (e) { e.textContent = 'Vous utilisez encore le mot de passe de départ. Changez-le.';
+                 e.className = 'err'; }
+      }, 80);
+    } else aller('apercu');
+    rafraichirCompteurs();
+    clearInterval(etat.minuterie);
+    etat.minuterie = setInterval(rafraichirCompteurs, 60000);
+  }).catch(function () { $('#c-err').textContent = 'Service injoignable.'; });
+}
+
+/**
+ * Compteurs des pastilles, sans attendre qu'un onglet soit ouvert.
+ * Appel léger : il ne lit que la feuille Signalements, pas tout le tableau.
+ */
+function rafraichirCompteurs() {
+  if (!etat.jeton) return;
+  envoyer({ action: 'compteurs' }).then(function (r) {
+    if (!r || !r.ok) return;
+    majPastilles(r.nonLues, r.rouge === null || r.rouge === undefined
+      ? undefined : r.rouge);
+  }).catch(function () {});
+}
+
+/* ------------------------------------------------------------ navigation */
+document.querySelectorAll('nav button').forEach(function (b) {
+  b.onclick = function () { aller(b.getAttribute('data-vue')); };
+});
+
+var VUES = ['apercu', 'notifs', 'alertes', 'recherche', 'parametres'];
+
+function aller(vue) {
+  etat.vue = vue;
+  document.querySelectorAll('nav button').forEach(function (b) {
+    b.classList.toggle('on', b.getAttribute('data-vue') === vue); });
+  VUES.forEach(function (v) {
+    $('#vue-' + v).style.display = v === vue ? 'block' : 'none'; });
+  if (vue === 'apercu') chargerApercu();
+  if (vue === 'notifs') chargerNotifs(etat.filtreNotif);
+  if (vue === 'alertes') peindreAlertes();
+  if (vue === 'recherche') peindreRecherche();
+  if (vue === 'parametres') chargerParametres();
+}
+
+/** Pastilles du bandeau : non lues en rouge, apprenantes en alerte rouge en orange. */
+function majPastilles(nonLues, enAlerte) {
+  if (nonLues !== undefined)
+    $('#n-notifs').textContent = nonLues > 0 ? (nonLues > 99 ? '99+' : nonLues) : '';
+  if (enAlerte !== undefined)
+    $('#n-alertes').textContent = enAlerte > 0 ? (enAlerte > 99 ? '99+' : enAlerte) : '';
+}
+
+/* ============================================================ graphiques */
+var bulle = $('#bulle');
+function survol(el, texte) {
+  el.addEventListener('mousemove', function (e) {
+    bulle.textContent = texte;
+    bulle.classList.add('on');
+    bulle.style.left = Math.min(e.clientX + 14, window.innerWidth - 240) + 'px';
+    bulle.style.top = (e.clientY - 34) + 'px';
+  });
+  el.addEventListener('mouseleave', function () { bulle.classList.remove('on'); });
+}
+
+/**
+ * Barres horizontales groupées : une ou deux séries, valeurs écrites au bout.
+ * Les étiquettes directes sont obligatoires : l'orange de la seconde série
+ * passe sous 3:1 sur fond clair, le chiffre écrit porte alors l'information.
+ */
+function barres(cible, lignes, series) {
+  var H = 26, G = 9, MG = 168, MD = 62;
+  var max = 1;
+  lignes.forEach(function (l) { series.forEach(function (s, k) {
+    max = Math.max(max, l.v[k] || 0); }); });
+  var hs = series.length * (H - (series.length > 1 ? 7 : 0)) + (series.length > 1 ? 4 : 0);
+  var haut = lignes.length * (hs + G) + 8;
+  var s = '<svg viewBox="0 0 760 ' + haut + '" role="img">';
+  lignes.forEach(function (l, i) {
+    var y = i * (hs + G);
+    s += '<text class="gr-txt" x="' + (MG - 10) + '" y="' + (y + hs / 2 + 4) +
+         '" text-anchor="end">' + ech(l.nom) + '</text>';
+    series.forEach(function (se, k) {
+      var v = l.v[k] || 0;
+      var w = Math.max(Math.round((760 - MG - MD) * v / max), v > 0 ? 3 : 0);
+      var hb = series.length > 1 ? (H - 7) : H;
+      var yb = y + k * (hb + 2);
+      s += '<rect class="gr-barre" data-b="' + ech(l.nom + ', ' + se.nom + ' : ' + v) +
+           '" x="' + MG + '" y="' + yb + '" width="' + w + '" height="' + hb +
+           '" fill="' + se.c + '"></rect>';
+      s += '<text class="gr-val" x="' + (MG + w + 7) + '" y="' + (yb + hb / 2 + 4) + '">' +
+           nb(v) + '</text>';
+    });
+  });
+  s += '</svg>';
+  cible.innerHTML = s;
+  cible.querySelectorAll('[data-b]').forEach(function (r) {
+    survol(r, r.getAttribute('data-b')); });
+}
+
+/**
+ * Courbe d'un taux, jour par jour, avec repère vertical au survol.
+ * champ : « taux » (présence) ou « assid » (assiduité).
+ */
+function courbe(cible, pts, champ, libelle) {
+  if (!pts.length) {
+    cible.innerHTML = '<p class="note">Aucun jour suivi pour l’instant.</p>'; return; }
+  var W = 760, H = 230, MG = 46, MD = 14, MH = 14, MB = 30;
+  var lx = W - MG - MD, ly = H - MH - MB;
+  // L'axe s'ajuste aux valeurs : un taux qui oscille entre 85 et 95 % serait
+  // illisible écrasé contre le haut d'une échelle de 0 à 100. Les graduations
+  // sont chiffrées et la note sous le titre le dit, donc rien n'est masqué.
+  var vals = pts.map(function (p) { return p[champ]; });
+  var bas = Math.max(0, Math.floor((Math.min.apply(null, vals) - 3) / 5) * 5);
+  var hautV = Math.min(100, Math.ceil((Math.max.apply(null, vals) + 3) / 5) * 5);
+  if (hautV - bas < 20) bas = Math.max(0, hautV - 20);
+  var pasG = (hautV - bas) / 4;
+  var x = function (i) { return MG + (pts.length === 1 ? lx / 2 : lx * i / (pts.length - 1)); };
+  var y = function (v) { return MH + ly * (1 - (v - bas) / (hautV - bas)); };
+  var uid = 'c' + Math.random().toString(36).slice(2, 8);
+  var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img">';
+  s += '<defs><linearGradient id="deg' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
+       '<stop offset="0%" stop-color="var(--s1)" stop-opacity=".22"></stop>' +
+       '<stop offset="100%" stop-color="var(--s1)" stop-opacity="0"></stop></linearGradient></defs>';
+  [0, 1, 2, 3, 4].map(function (k) { return Math.round(bas + k * pasG); }).forEach(function (g) {
+    s += '<line class="gr-axe" x1="' + MG + '" y1="' + y(g) + '" x2="' + (W - MD) +
+         '" y2="' + y(g) + '"></line>' +
+         '<text class="gr-txt" x="' + (MG - 8) + '" y="' + (y(g) + 4) +
+         '" text-anchor="end">' + g + ' %</text>';
+  });
+  var d = pts.map(function (p, i) { return (i ? 'L' : 'M') + x(i) + ' ' + y(p[champ]); }).join(' ');
+  s += '<path d="' + d + ' L' + x(pts.length - 1) + ' ' + (MH + ly) + ' L' + x(0) + ' ' +
+       (MH + ly) + ' Z" fill="url(#deg' + uid + ')" stroke="none"></path>';
+  s += '<path d="' + d + '" fill="none" stroke="var(--s1)" stroke-width="2" ' +
+       'stroke-linejoin="round" stroke-linecap="round"></path>';
+  pts.forEach(function (p, i) {
+    s += '<circle cx="' + x(i) + '" cy="' + y(p[champ]) + '" r="3.2" fill="var(--s1)" ' +
+         'stroke="var(--surface)" stroke-width="2"></circle>';
+  });
+  var pas = Math.ceil(pts.length / 12);
+  pts.forEach(function (p, i) {
+    if (i % pas) return;
+    s += '<text class="gr-txt" x="' + x(i) + '" y="' + (H - 9) + '" text-anchor="middle">' +
+         ech(p.jour) + '</text>';
+  });
+  s += '<line class="gr-axe viseur" y1="' + MH + '" y2="' + (MH + ly) +
+       '" stroke="var(--texte-2)" style="display:none"></line>';
+  s += '<rect x="' + MG + '" y="' + MH + '" width="' + lx + '" height="' + ly +
+       '" fill="transparent" class="zone"></rect></svg>';
+  cible.innerHTML = s;
+  var svg = cible.querySelector('svg'), zone = cible.querySelector('.zone'),
+      vis = cible.querySelector('.viseur');
+  zone.addEventListener('mousemove', function (e) {
+    var b = svg.getBoundingClientRect();
+    var px = (e.clientX - b.left) / b.width * W;
+    var i = Math.round((px - MG) / (lx || 1) * (pts.length - 1));
+    i = Math.max(0, Math.min(pts.length - 1, i));
+    var p = pts[i];
+    vis.style.display = ''; vis.setAttribute('x1', x(i)); vis.setAttribute('x2', x(i));
+    bulle.textContent = p.jour + ' · ' + pc(p[champ]) + ' ' + libelle + ' · ' +
+      p.p + ' présentes, ' + p.a + ' absentes, ' + p.j + ' justifiées';
+    bulle.classList.add('on');
+    bulle.style.left = Math.min(e.clientX + 14, window.innerWidth - 420) + 'px';
+    bulle.style.top = (e.clientY - 34) + 'px';
+  });
+  zone.addEventListener('mouseleave', function () {
+    vis.style.display = 'none'; bulle.classList.remove('on'); });
+}
+
+/** Croisement commune par métier : une seule teinte, du clair au foncé. */
+function carteChaleur(cible, c) {
+  if (!c.communes.length) { cible.innerHTML = ''; return; }
+  var max = 1;
+  c.cellules.forEach(function (r) { r.forEach(function (v) { max = Math.max(max, v); }); });
+  var pal = ['var(--q1)', 'var(--q2)', 'var(--q3)', 'var(--q4)', 'var(--q5)'];
+  var s = '<div style="overflow-x:auto"><table><thead><tr><th>Commune</th>';
+  c.metiers.forEach(function (m) {
+    s += '<th class="n" style="font-size:10.5px">' + ech(m) + '</th>'; });
+  s += '<th class="n">Total</th></tr></thead><tbody>';
+  c.communes.forEach(function (com, i) {
+    var tot = c.cellules[i].reduce(function (a, b) { return a + b; }, 0);
+    s += '<tr><td>' + ech(com) + '</td>';
+    c.cellules[i].forEach(function (v) {
+      var k = v === 0 ? -1 : Math.min(Math.floor(v / max * pal.length), pal.length - 1);
+      var fond = k < 0 ? 'transparent' : pal[k];
+      var enc = k >= 3 ? '#fff' : 'var(--texte)';
+      s += '<td class="n" style="background:' + fond + ';color:' + enc +
+           ';font-variant-numeric:tabular-nums">' + (v || '') + '</td>';
+    });
+    s += '<td class="n"><b>' + tot + '</b></td></tr>';
+  });
+  s += '</tbody></table></div>';
+  cible.innerHTML = s;
+}
+
+/* ========================================================= vue d'ensemble */
+function chargerApercu() {
+  var c = $('#vue-apercu');
+  if (!etat.t) c.innerHTML = '<p class="note">Chargement…</p>';
+  envoyer({ action: 'tableau' }).then(function (r) {
+    if (!r.ok) { c.innerHTML = '<div class="vide">' + ech(r.msg) + '</div>'; return; }
+    etat.t = r;
+    etat.defs = r.definitions || null;
+    majPastilles(r.nonLues, r.totaux.rouge || 0);
+    peindreApercu();
+  }).catch(function () { c.innerHTML = '<div class="vide">Service injoignable.</div>'; });
+}
+
+function peindreApercu() {
+  var t = etat.t, c = $('#vue-apercu');
+  var depuis = t.debut ? ' depuis le ' + ech(t.debutFr || dateFr(t.debut)) : '';
+  var cbAssid = t.debut
+    ? t.courbe.filter(function (p) { return !p.date || p.date >= t.debut; })
+    : t.courbe;
+
+  c.innerHTML =
+    '<div class="hero">' +
+      '<div><div class="gros">' + nb(t.totaux.actives) + '</div>' +
+      '<div class="lib">apprenantes actives</div></div>' +
+      '<div class="sep"></div>' +
+      '<div><div class="gros">' + pc(t.assiduite) + '</div>' +
+      '<div class="lib">assiduité moyenne</div></div>' +
+      '<div class="sep"></div>' +
+      '<div><div class="gros">' + pc(t.regularite) + '</div>' +
+      '<div class="lib">régularité moyenne</div></div>' +
+      '<div class="fin">Chiffres arrêtés le ' +
+        ech(t.arreteFr || momentFr(t.arrete)) + '<br>' +
+        '<button id="b-actualiser">Actualiser maintenant</button></div>' +
+    '</div>' +
+
+    (t.debut ? '' : '<div class="bandeau-essai">Phase d’essai : la mise en service ' +
+      'n’est pas déclarée, donc <b>aucune absence automatique n’est posée</b>. ' +
+      'Les chiffres ci-dessous ne valent que pour vos tests. ' +
+      '<button class="bascule" id="b-vers-service">déclarer la mise en service</button>' +
+      '</div>') +
+
+    '<div class="tuiles">' +
+      tuile(nb(t.totaux.abandons), 'abandons', 'orange') +
+      tuile(nb(t.totaux.ateliers), 'ateliers', 'vert') +
+      tuile(nb(t.totaux.communes), 'communes', 'vert') +
+      tuile(nb(t.totaux.orange), 'en alerte orange', 'att') +
+      tuile(nb(t.totaux.rouge), 'en alerte rouge', 'alerte') +
+      tuile(nb(t.enAttente), 'signalements à traiter', t.enAttente ? 'att' : '') +
+    '</div>' +
+
+    '<h2>Évolution de l’assiduité</h2>' +
+    '<div class="carte"><h3>Assiduité, jour par jour' + depuis + '</h3>' +
+    '<div class="sous">Part des journées renseignées qui ne sont pas une absence non ' +
+    'justifiée. L’axe vertical est cadré sur les valeurs observées, il ne part pas de zéro.' +
+    (t.debut ? '' : ' La mise en service n’étant pas déclarée, tous les jours suivis ' +
+    'sont affichés.') + '</div>' +
+    '<div id="g-assid"></div></div>' +
+
+    '<div class="carte"><h3>Taux de présence, jour par jour</h3>' +
+    '<div class="sous">Part des apprenantes présentes parmi celles dont la journée est ' +
+    'renseignée. Une absence justifiée compte ici comme une absence.</div>' +
+    '<div id="g-courbe"></div></div>' +
+
+    '<h2>Répartition des apprenantes</h2>' +
+    '<div class="duo">' +
+      '<div class="carte"><h3>Par commune d’atelier</h3>' +
+        legende() + '<div id="g-commune"></div></div>' +
+      '<div class="carte"><h3>Par métier</h3>' +
+        legende() + '<div id="g-metier"></div></div>' +
+    '</div>' +
+    '<div class="carte"><h3>Commune croisée avec le métier</h3>' +
+      '<div class="sous">Apprenantes actives. Plus la case est foncée, plus l’effectif ' +
+      'est important.</div><div id="g-croise"></div></div>' +
+
+    '<h2>Où se concentrent les difficultés</h2>' +
+    '<div class="duo">' +
+      '<div class="carte"><h3>5 ateliers aux absences les plus nombreuses</h3>' +
+        '<div id="t-abs"></div></div>' +
+      '<div class="carte"><h3>5 ateliers aux abandons les plus nombreux</h3>' +
+        '<div id="t-abd"></div></div>' +
+    '</div>' +
+    '<div class="carte"><h3>10 apprenantes les plus absentes</h3>' +
+      '<div id="t-gens"></div></div>';
+
+  courbe($('#g-assid'), cbAssid, 'assid', 'd’assiduité');
+  courbe($('#g-courbe'), t.courbe, 'taux', 'de présence');
+  var SE = [{ nom: 'actives', c: 'var(--s1)' }, { nom: 'abandons', c: 'var(--s2)' }];
+  barres($('#g-commune'), t.parCommune.map(function (x) {
+    return { nom: x.nom, v: [x.n, x.abandons] }; }), SE);
+  barres($('#g-metier'), t.parMetier.map(function (x) {
+    return { nom: x.nom, v: [x.n, x.abandons] }; }), SE);
+  carteChaleur($('#g-croise'), t.croise);
+
+  $('#t-abs').innerHTML = tableAteliers(t.topAteliersAbsences, 'abs', 'Absences');
+  $('#t-abd').innerHTML = tableAteliers(t.topAteliersAbandons, 'abd', 'Abandons');
+  $('#t-gens').innerHTML =
+    '<table><thead><tr><th>Apprenante</th><th>Atelier</th><th>Commune</th>' +
+    '<th class="n">Absences</th><th class="n">Justifiées</th><th class="n">Jours suivis</th>' +
+    '</tr></thead><tbody>' +
+    t.topApprenantes.map(function (g) {
+      return '<tr><td><a class="clic" data-mat="' + ech(g.mat) + '">' + ech(g.nom) +
+        '</a></td><td>' + ech(g.atelier) + '</td><td>' + ech(g.commune) +
+        '</td><td class="n"><b>' + g.abs + '</b></td><td class="n">' + g.just +
+        '</td><td class="n">' + g.saisis + '</td></tr>';
+    }).join('') + '</tbody></table>';
+
+  brancherLiens(c);
+  var bv = $('#b-vers-service');
+  if (bv) bv.onclick = function () { aller('parametres'); };
+  $('#b-actualiser').onclick = function () {
+    $('#vue-apercu').innerHTML = '<p class="note">Recalcul en cours…</p>';
+    envoyer({ action: 'tableau', vider: true }).then(function (r) {
+      if (r.ok) { etat.t = r; etat.defs = r.definitions || etat.defs;
+                  majPastilles(r.nonLues, r.totaux.rouge || 0);
+                  peindreApercu(); } });
+  };
+}
+
+function tuile(v, l, cl) {
+  return '<div class="tuile ' + (cl || '') + '"><div class="v">' + v +
+         '</div><div class="l">' + l + '</div></div>';
+}
+function legende() {
+  return '<div class="legende"><span><i style="background:var(--s1)"></i>actives</span>' +
+         '<span><i style="background:var(--s2)"></i>abandons</span></div>';
+}
+function tableAteliers(L, champ, titre) {
+  if (!L.length) return '<p class="note">Rien à signaler.</p>';
+  return '<table><thead><tr><th>Atelier</th><th>Commune</th><th class="n">' + titre +
+    '</th></tr></thead><tbody>' + L.map(function (a) {
+      return '<tr><td><a class="clic" data-cle="' + ech(a.cle) + '">' +
+        ech(a.atelier || a.cle) + '</a></td><td>' + ech(a.commune) +
+        '</td><td class="n"><b>' + a[champ] + '</b></td></tr>'; }).join('') +
+    '</tbody></table>';
+}
+
+function brancherLiens(racine) {
+  racine.querySelectorAll('[data-mat]').forEach(function (a) {
+    a.onclick = function () { ouvrirApprenante(a.getAttribute('data-mat')); }; });
+  racine.querySelectorAll('[data-cle]').forEach(function (a) {
+    a.onclick = function () { ouvrirAtelier(a.getAttribute('data-cle')); }; });
+}
+
+/* =========================================================== notifications */
+var TYPE_LIB = { abandon: 'Abandon', maladie: 'Maladie', permission: 'Permission',
+                 reprise: 'Reprise' };
+
+function chargerNotifs(filtre) {
+  etat.filtreNotif = filtre || 'attente';
+  var c = $('#vue-notifs');
+  c.innerHTML = '<p class="note">Chargement…</p>';
+  envoyer({ action: 'alertes', filtre: etat.filtreNotif }).then(function (r) {
+    if (!r.ok) { c.innerHTML = '<div class="vide">' + ech(r.msg) + '</div>'; return; }
+    majPastilles(r.nonLues, undefined);
+    var nonLues = r.alertes.filter(function (a) { return !a.lu; });
+
+    etat.notifs = r.alertes;
+    c.innerHTML = '<h2>Notifications venues des ateliers</h2>' +
+      '<p class="note">Abandon, maladie, demande de permission, reprise. ' +
+      (etat.role === 'admin'
+        ? 'Valider un abandon retire aussitôt l’apprenante de l’application de sa responsable. ' +
+          'Votre réponse est renvoyée à la responsable et reste attachée au signalement.'
+        : 'Votre profil permet de consulter : les décisions sont réservées aux ' +
+          'administrateurs.') + '</p>' +
+      '<div class="onglets">' +
+        ongletNotif('attente', 'À traiter', r.enAttente, r.enAttente > 0) +
+        ongletNotif('traites', 'Historique', r.traitees, false) +
+        ongletNotif('toutes', 'Tout', r.enAttente + r.traitees, false) +
+      '</div>' +
+      (nonLues.length
+        ? '<p class="note"><b>' + nonLues.length + '</b> signalement(s) jamais ouvert(s). ' +
+          '<button class="bascule" id="b-lu">marquer tout comme lu</button></p>' : '') +
+      (r.alertes.length
+        ? '<div class="tri"><label for="n-tri">Trier par</label>' +
+          '<select id="n-tri">' + OPT_TRI.map(function (o) {
+            return '<option value="' + o[0] + '"' +
+              (etat.triNotif === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
+          }).join('') + '</select>' +
+          '<span class="note" id="n-compte">' + r.alertes.length +
+          ' signalement(s) affiché(s)</span></div>' +
+          '<div class="alertes" id="n-liste">' +
+          trierNotifs(r.alertes).map(carteAlerte).join('') + '</div>'
+        : '<div class="vide">' + (etat.filtreNotif === 'attente'
+            ? 'Aucun signalement en attente. Tout est traité.'
+            : 'Aucun signalement.') + '</div>');
+
+    c.querySelectorAll('.onglets button').forEach(function (b) {
+      b.onclick = function () { chargerNotifs(b.getAttribute('data-f')); }; });
+    var st = $('#n-tri');
+    if (st) st.onchange = function () {
+      etat.triNotif = st.value;
+      $('#n-liste').innerHTML = trierNotifs(etat.notifs).map(carteAlerte).join('');
+      brancherNotifs($('#vue-notifs'));
+    };
+    var bl = $('#b-lu');
+    if (bl) bl.onclick = function () {
+      envoyer({ action: 'vu', lignes: nonLues.map(function (a) { return a.ligne; }) })
+        .then(function (x) { majPastilles(x.nonLues, undefined);
+                             chargerNotifs(etat.filtreNotif); });
+    };
+    brancherNotifs(c);
+
+    // ouvrir l'onglet revient à prendre connaissance : les non lus deviennent lus
+    if (nonLues.length)
+      envoyer({ action: 'vu', lignes: nonLues.map(function (a) { return a.ligne; }) })
+        .then(function (x) { majPastilles(x.nonLues, undefined); });
+  }).catch(function () { c.innerHTML = '<div class="vide">Service injoignable.</div>'; });
+}
+
+var OPT_TRI = [
+  ['recent', 'Les plus récents d’abord'],
+  ['ancien', 'Les plus anciens d’abord'],
+  ['type', 'Type de signalement'],
+  ['atelier', 'Atelier'],
+  ['nom', 'Nom de l’apprenante'],
+  ['statut', 'Statut, non traités d’abord']
+];
+
+var RANG_STATUT = { 'En attente': 0, 'Enregistré': 1, 'Validé': 2, 'Rejeté': 3 };
+
+function trierNotifs(L) {
+  var c = L.slice();
+  var par = etat.triNotif;
+  var fr = function (a, b) { return String(a).localeCompare(String(b), 'fr'); };
+  if (par === 'ancien') c.reverse();
+  else if (par === 'type') c.sort(function (a, b) {
+    return fr(TYPE_LIB[a.type] || a.type, TYPE_LIB[b.type] || b.type) ||
+           fr(b.date, a.date); });
+  else if (par === 'atelier') c.sort(function (a, b) {
+    return fr(a.atelier, b.atelier) || fr(b.date, a.date); });
+  else if (par === 'nom') c.sort(function (a, b) { return fr(a.nom, b.nom); });
+  else if (par === 'statut') c.sort(function (a, b) {
+    return (RANG_STATUT[a.statut] || 9) - (RANG_STATUT[b.statut] || 9) ||
+           fr(b.date, a.date); });
+  return c;
+}
+
+function brancherNotifs(c) {
+  c.querySelectorAll('[data-dec]').forEach(function (b) {
+    b.onclick = function () {
+      ouvrirDecision(b.getAttribute('data-ligne'), b.getAttribute('data-dec'),
+                     b.getAttribute('data-type'), b.getAttribute('data-nom'),
+                     b.getAttribute('data-date'));
+    };
+  });
+  brancherLiens(c);
+}
+
+function ongletNotif(f, lib, n, rouge) {
+  return '<button data-f="' + f + '" class="' +
+    (etat.filtreNotif === f ? 'on' : '') + (rouge ? ' rouge' : '') + '">' + lib +
+    '<b>' + (n || 0) + '</b></button>';
+}
+
+function carteAlerte(a) {
+  var d = '';
+  if (a.motif) d += '<dt>Motif</dt><dd>' + ech(a.motif) + '</dd>';
+  if (a.type === 'permission' && a.debut)
+    d += '<dt>Période</dt><dd>du ' + ech(a.debutFr || dateFr(a.debut)) +
+         ' au ' + ech(a.retourFr || dateFr(a.retour)) + '</dd>';
+  if (a.type === 'maladie' && a.debut)
+    d += '<dt>Début</dt><dd>' + ech(a.debutFr || dateFr(a.debut)) +
+         (a.reprise ? ', reprise le ' + ech(a.reprise) : ', reprise non signalée') + '</dd>';
+  if (a.type === 'reprise' && a.debut)
+    d += '<dt>Reprise</dt><dd>' + ech(a.debutFr || dateFr(a.debut)) + '</dd>';
+  if (a.demandeur) d += '<dt>Demandeur</dt><dd>' + ech(a.demandeur) +
+    (a.parente ? ', ' + ech(a.parente) : '') + (a.contact ? ' · ' + ech(a.contact) : '') + '</dd>';
+  d += '<dt>Atelier</dt><dd>' + ech(a.atelier) + (a.resp ? ' · ' + ech(a.resp) : '') + '</dd>';
+  if (a.statut !== 'En attente')
+    d += '<dt>Suite</dt><dd>' + ech(a.statut) +
+         (a.traite ? ' le ' + ech(momentFr(a.traite)) : '') +
+         (a.par ? ' par ' + ech(a.par) : '') + (a.note ? ' · ' + ech(a.note) : '') + '</dd>';
+
+  var rep = a.reponse
+    ? '<div class="rep"><b>Réponse envoyée à la responsable</b>' + ech(a.reponse) + '</div>'
+    : '';
+  var actes = (a.statut === 'En attente' && etat.role === 'admin')
+    ? '<div class="actes">' +
+      bouton('b-val', 'Validé', a, 'Valider') + bouton('b-rej', 'Rejeté', a, 'Rejeter') +
+      '</div>' : '';
+  return '<div class="al ' + ech(a.type) + (a.lu ? '' : ' neuf') + '"><div class="hd">' +
+    '<span class="t">' + ech(TYPE_LIB[a.type] || a.type) + '</span>' +
+    '<span class="q"><a class="clic" data-mat="' + ech(a.mat) + '">' + ech(a.nom) + '</a></span>' +
+    (a.lu ? '' : '<span class="neufp">nouveau</span>') +
+    '<span class="puce' + (a.statut === 'En attente' ? ' att'
+      : (a.statut === 'Rejeté' ? ' crit' : ' ok')) + '">' + ech(a.statut) + '</span>' +
+    '<span class="puce">' + ech(a.dateFr || dateFr(a.date)) + '</span></div>' +
+    '<dl>' + d + '</dl>' + rep + actes + '</div>';
+}
+
+function bouton(cl, dec, a, lib) {
+  return '<button class="' + cl + '" data-dec="' + dec + '" data-ligne="' + a.ligne +
+    '" data-type="' + ech(a.type) + '" data-nom="' + ech(a.nom) +
+    '" data-date="' + ech(a.debut || a.date) + '">' + lib + '</button>';
+}
+
+/* ------------------------------------------------- fenêtre de traitement */
+function ouvrirDecision(ligne, decision, type, nom, dateDefaut) {
+  var valide = decision === 'Validé';
+  $('#md-titre').textContent = (valide ? 'Valider' : 'Rejeter') + ' le signalement';
+  $('#md-sous').textContent = (TYPE_LIB[type] || type) + ' · ' + nom;
+  $('#md-err').textContent = '';
+  var corps = '';
+  if (valide && type === 'maladie')
+    corps += '<div class="champ"><label for="md-debut">Date de début de ' +
+      'l’hospitalisation</label><input type="date" id="md-debut" value="' +
+      ech(/^\d{4}-\d{2}-\d{2}$/.test(dateDefaut) ? dateDefaut : aujourdhui()) + '">' +
+      '<p class="note" style="margin:6px 0 0">Les journées sont comptées justifiées à ' +
+      'partir de cette date, jusqu’à la reprise signalée par la responsable.</p></div>';
+  if (valide && type === 'abandon')
+    corps += '<p class="note">L’apprenante passe en abandon et disparaît aussitôt de ' +
+      'l’application de sa responsable.</p>';
+  corps += '<div class="champ"><label for="md-rep">Réponse à la responsable</label>' +
+    '<textarea id="md-rep" placeholder="Laissez vide pour envoyer la réponse ' +
+    'habituelle."></textarea>' +
+    '<p class="note" style="margin:6px 0 0">Elle apparaîtra dans l’historique de ' +
+    'ses signalements, sur son téléphone.</p></div>';
+  $('#md-corps').innerHTML = corps;
+  $('#md-ok').textContent = valide ? 'Valider' : 'Rejeter';
+  $('#md-ok').className = valide ? 'b-val' : 'b-rej';
+  $('#modale').classList.add('on');
+  $('#md-ok').onclick = function () {
+    var charge = { action: 'decision', ligne: Number(ligne), decision: decision,
+                   reponse: $('#md-rep').value.trim() };
+    var dd = $('#md-debut');
+    if (dd) {
+      if (!dd.value) { $('#md-err').textContent = 'Indiquez la date de début.'; return; }
+      charge.debut = dd.value;
+    }
+    $('#md-ok').classList.add('occupe');
+    $('#md-annuler').disabled = true;
+    $('#md-err').textContent = '';
+    envoyer(charge).then(function (r) {
+      $('#md-ok').classList.remove('occupe');
+      $('#md-annuler').disabled = false;
+      if (!r.ok) { $('#md-err').textContent = r.msg || 'Impossible.';
+                   $('#md-err').className = 'err'; return; }
+      fermerModale();
+      etat.t = null;
+      chargerNotifs(etat.filtreNotif);
+    }).catch(function () {
+      $('#md-ok').classList.remove('occupe');
+      $('#md-annuler').disabled = false;
+      $('#md-err').textContent = 'Service injoignable.';
+      $('#md-err').className = 'err';
+    });
+  };
+}
+
+function fermerModale() {
+  $('#modale').classList.remove('on');
+  $('#md-ok').classList.remove('occupe');
+  $('#md-annuler').disabled = false;
+}
+$('#md-annuler').onclick = fermerModale;
+$('#modale').onclick = function (e) { if (e.target === $('#modale')) fermerModale(); };
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape') fermerModale(); });
+
+/* ================================================================ alertes */
+function peindreAlertes() {
+  var c = $('#vue-alertes');
+  if (!etat.t) {
+    c.innerHTML = '<p class="note">Chargement…</p>';
+    envoyer({ action: 'tableau' }).then(function (r) {
+      if (!r.ok) { c.innerHTML = '<div class="vide">' + ech(r.msg) + '</div>'; return; }
+      etat.t = r; etat.defs = r.definitions || etat.defs;
+      majPastilles(r.nonLues, r.totaux.rouge || 0);
+      peindreAlertes();
+    });
+    return;
+  }
+  var t = etat.t;
+  var s = t.seuils || { orange: 3, rouge: 6 };
+  c.innerHTML =
+    '<h2>Apprenantes en alerte</h2>' +
+    '<p class="note">Classées par nombre d’absences non justifiées. ' +
+    'Orange à partir de ' + s.orange + ' absences, rouge à partir de ' + s.rouge +
+    '. Les seuils se règlent dans la feuille Paramètres du classeur.</p>' +
+    '<div class="tuiles">' +
+      tuile(nb(t.totaux.rouge), 'en alerte rouge', 'alerte') +
+      tuile(nb(t.totaux.orange), 'en alerte orange', 'att') +
+      tuile(nb(t.totaux.actives), 'apprenantes actives', 'vert') +
+    '</div>' +
+    '<h2>Alerte rouge</h2>' + tableAlerte(t.enRouge) +
+    '<h2>Alerte orange</h2>' + tableAlerte(t.enOrange);
+  brancherLiens(c);
+}
+
+function tableAlerte(L) {
+  if (!L || !L.length) return '<div class="vide">Aucune apprenante dans cette catégorie.</div>';
+  return '<div class="carte"><table><thead><tr><th>Apprenante</th><th>Atelier</th>' +
+    '<th>Commune</th><th>Métier</th><th class="n">Absences</th><th class="n">Justifiées</th>' +
+    '<th class="n">Jours suivis</th><th class="n">Assiduité</th></tr></thead><tbody>' +
+    L.map(function (g) {
+      return '<tr><td><a class="clic" data-mat="' + ech(g.mat) + '">' + ech(g.nom) +
+        '</a></td><td><a class="clic" data-cle="' + ech(g.cle) + '">' + ech(g.atelier) +
+        '</a></td><td>' + ech(g.commune) + '</td><td>' + ech(g.metier) +
+        '</td><td class="n"><b>' + g.abs + '</b></td><td class="n">' + g.just +
+        '</td><td class="n">' + g.saisis + '</td><td class="n">' + pc(g.assiduite) +
+        '</td></tr>'; }).join('') + '</tbody></table></div>';
+}
+
+/* ============================================================== recherche */
+function peindreRecherche() {
+  var c = $('#vue-recherche');
+  if (c.getAttribute('data-prete')) return;
+  c.setAttribute('data-prete', '1');
+  var rep = (etat.t && etat.t.repertoire) || { communes: [], metiers: [], ateliers: [] };
+  c.innerHTML = '<h2>Rechercher</h2>' +
+    '<p class="note">Le nom d’une apprenante, son matricule, ou le nom d’un atelier. ' +
+    'Les listes déroulantes filtrent sans qu’il soit nécessaire de taper quoi que ce soit.</p>' +
+    '<div class="carte">' +
+      '<div class="champ"><label for="r-q">Nom, matricule ou atelier</label>' +
+      '<input id="r-q" placeholder="AZIATO, SW26-13-05-0480, Beauty house…" ' +
+      'autocomplete="off"></div>' +
+      '<div class="filtres">' +
+        choix('r-commune', 'Commune', rep.communes, 'Toutes les communes') +
+        choix('r-metier', 'Métier', rep.metiers, 'Tous les métiers') +
+        choixAteliers('r-atelier', 'Atelier', rep.ateliers) +
+        choix('r-statut', 'Statut', ['Active', 'Abandon', 'Transférée'], 'Tous les statuts') +
+      '</div>' +
+      '<p class="note" style="margin:12px 0 0">' +
+      '<button class="bascule" id="b-vider">effacer les filtres</button></p>' +
+    '</div><div id="r-res"></div>';
+
+  var minut = 0;
+  $('#r-q').oninput = function () {
+    clearTimeout(minut);
+    minut = setTimeout(chercher, 280);
+  };
+  ['r-commune', 'r-metier', 'r-atelier', 'r-statut'].forEach(function (id) {
+    $('#' + id).onchange = chercher; });
+  $('#b-vider').onclick = function () {
+    $('#r-q').value = '';
+    ['r-commune', 'r-metier', 'r-atelier', 'r-statut'].forEach(function (id) {
+      $('#' + id).value = ''; });
+    $('#r-res').innerHTML = '';
+  };
+}
+
+function choix(id, lib, liste, tout) {
+  return '<div class="champ"><label for="' + id + '">' + lib + '</label><select id="' + id +
+    '"><option value="">' + tout + '</option>' +
+    (liste || []).map(function (v) {
+      return '<option value="' + ech(v) + '">' + ech(v) + '</option>'; }).join('') +
+    '</select></div>';
+}
+
+function choixAteliers(id, lib, liste) {
+  return '<div class="champ"><label for="' + id + '">' + lib + '</label><select id="' + id +
+    '"><option value="">Tous les ateliers</option>' +
+    (liste || []).map(function (a) {
+      return '<option value="' + ech(a.cle) + '">' + ech(a.nom) +
+        ' (' + ech(a.commune) + ')</option>'; }).join('') +
+    '</select></div>';
+}
+
+function chercher() {
+  var q = $('#r-q').value;
+  var charge = { action: 'recherche', q: q,
+    commune: $('#r-commune').value, metier: $('#r-metier').value,
+    atelier: $('#r-atelier').value, statut: $('#r-statut').value };
+  var filtre = charge.commune || charge.metier || charge.atelier || charge.statut;
+  if (q.trim().length < 2 && !filtre) { $('#r-res').innerHTML = ''; return; }
+  $('#r-res').innerHTML = '<p class="note">Recherche…</p>';
+  envoyer(charge).then(function (r) {
+    if (!r.ok) { $('#r-res').innerHTML = '<div class="vide">' + ech(r.msg) + '</div>'; return; }
+    var s = '';
+    if (r.ateliers.length)
+      s += '<div class="carte"><h3>Ateliers</h3><table><tbody>' + r.ateliers.map(function (a) {
+        return '<tr><td><a class="clic" data-cle="' + ech(a.cle) + '">' + ech(a.nom) +
+          '</a></td><td>' + ech(a.commune) + '</td><td>' + ech(a.resp) + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+    if (r.gens.length)
+      s += '<div class="carte"><h3>Apprenantes</h3><div class="sous">' +
+        nb(r.total) + ' résultat(s)' +
+        (r.total > r.gens.length ? ', les ' + r.gens.length + ' premiers sont affichés' : '') +
+        '</div><table><thead><tr><th>Nom</th>' +
+        '<th>Matricule</th><th>Atelier</th><th>Métier</th><th>Commune</th><th>Statut</th>' +
+        '<th class="n">Absences</th><th class="n">Assiduité</th></tr></thead><tbody>' +
+        r.gens.map(function (g) {
+          return '<tr><td><a class="clic" data-mat="' + ech(g.mat) + '">' + ech(g.nom) +
+            '</a></td><td>' + ech(g.mat) + '</td><td>' + ech(g.atelier) + '</td><td>' +
+            ech(g.metier) + '</td><td>' + ech(g.commune) + '</td><td>' +
+            puceStatut(g.statut) + '</td><td class="n">' + nb(g.abs) +
+            '</td><td class="n">' + pc(g.assiduite) + '</td></tr>';
+        }).join('') + '</tbody></table></div>';
+    $('#r-res').innerHTML = s || '<div class="vide">Aucun résultat.</div>';
+    brancherLiens($('#r-res'));
+  });
+}
+
+function puceStatut(s) {
+  var k = String(s).toLowerCase() === 'active' ? 'ok'
+        : (String(s).toLowerCase() === 'abandon' ? 'crit' : '');
+  return '<span class="puce ' + k + '">' + ech(s) + '</span>';
+}
+
+/* --------------------------------------------------------- fiches détail */
+function ouvrirApprenante(mat) {
+  aller('recherche');
+  $('#r-res').innerHTML = '<p class="note">Chargement…</p>';
+  envoyer({ action: 'apprenante', matricule: mat }).then(function (r) {
+    if (!r.ok) { $('#r-res').innerHTML = '<div class="vide">' + ech(r.msg) + '</div>'; return; }
+    var f = r.fiche;
+    var jours = r.jours.map(function (j) {
+      var t = { P: 'présente', A: 'absente', J: 'justifiée', R: 'retard' }[j.code] || j.code;
+      var k = j.code === 'P' ? 'ok' : (j.code === 'A' ? 'crit' : 'att');
+      return '<span class="puce ' + k + '" title="' + ech(t) + '">' + ech(j.jour) + '</span>';
+    }).join(' ');
+    var sig = r.signalements.length
+      ? '<div class="alertes">' + r.signalements.map(carteAlerte).join('') + '</div>'
+      : '<p class="note">Aucun signalement la concernant.</p>';
+    $('#r-res').innerHTML =
+      '<div class="carte"><h3>' + ech(f.nom) + '</h3><div class="sous">' + ech(f.mat) +
+      ' · ' + ech(f.metier) + ' · ' + ech(f.atelier) + ' · ' + ech(f.commune) +
+      ' · responsable ' + ech(f.resp) + '</div>' +
+      '<div class="tuiles">' +
+        tuile(puceStatut(f.statut), 'statut', 'vert') +
+        tuile(nb(f.presences), 'présences', 'vert') +
+        tuile(nb(f.abs), 'absences', f.abs >= 6 ? 'alerte' : (f.abs >= 3 ? 'att' : '')) +
+        tuile(nb(f.just), 'absences justifiées') +
+        tuile(pc(f.assiduite), 'assiduité') +
+        tuile(pc(f.regularite), 'régularité') +
+      '</div>' +
+      (f.statut.toLowerCase() === 'abandon'
+        ? '<p class="note">Abandon' + (f.motif ? ' · ' + ech(f.motif) : '') +
+          (f.dateAbandon ? ', le ' + ech(dateFr(f.dateAbandon)) : '') + '.</p>'
+        : (etat.role === 'admin'
+          ? '<div class="actes" style="margin-top:14px"><button class="b-rej" id="b-abandon">' +
+            'Mettre en abandon</button></div>' : '')) +
+      '</div>' +
+      '<div class="carte"><h3>Journal des présences</h3>' +
+      '<div class="sous">Vert présente · rouge absente · orange justifiée</div>' +
+      (jours || '<p class="note">Aucun jour renseigné.</p>') + '</div>' +
+      '<div class="carte"><h3>Signalements</h3>' + sig + '</div>';
+    var b = $('#b-abandon');
+    if (b) b.onclick = function () {
+      var m = prompt('Motif (facultatif, laissez vide pour n’en indiquer aucun) :', '');
+      if (m === null) return;
+      if (!confirm('Mettre ' + f.nom + ' en abandon ? Sa carte ne sera plus scannable.')) return;
+      envoyer({ action: 'abandon', matricule: f.mat, motif: m }).then(function (x) {
+        alert(x.ok ? x.msg : (x.msg || 'Impossible.'));
+        etat.t = null;
+        if (x.ok) ouvrirApprenante(f.mat);
+      });
+    };
+    brancherLiens($('#r-res'));
+  });
+}
+
+function ouvrirAtelier(cle) {
+  aller('recherche');
+  $('#r-res').innerHTML = '<p class="note">Chargement…</p>';
+  envoyer({ action: 'atelier', cle: cle }).then(function (r) {
+    if (!r.ok) { $('#r-res').innerHTML = '<div class="vide">' + ech(r.msg) + '</div>'; return; }
+    var a = r.atelier;
+    var actives = r.gens.filter(function (g) { return g.statut.toLowerCase() === 'active'; });
+    $('#r-res').innerHTML =
+      '<div class="carte"><h3>' + ech(a.nom) + '</h3><div class="sous">' + ech(a.commune) +
+      ' · responsable ' + ech(a.resp) + (a.jours ? ' · travaille le ' + ech(a.jours) : '') +
+      '</div><div class="tuiles">' +
+        tuile(nb(actives.length), 'apprenantes actives', 'vert') +
+        tuile(nb(r.gens.length - actives.length), 'sorties ou abandons', 'orange') +
+      '</div></div>' +
+      '<div class="carte"><h3>Les apprenantes de l’atelier</h3>' +
+      '<table><thead><tr><th>Nom</th><th>Métier</th><th>Statut</th><th class="n">Absences</th>' +
+      '<th class="n">Justifiées</th><th class="n">Jours suivis</th><th class="n">Assiduité</th>' +
+      '</tr></thead><tbody>' + r.gens.map(function (g) {
+        return '<tr><td><a class="clic" data-mat="' + ech(g.mat) + '">' + ech(g.nom) +
+          '</a></td><td>' + ech(g.metier) + '</td><td>' + puceStatut(g.statut) +
+          '</td><td class="n">' + g.abs + '</td><td class="n">' + g.just +
+          '</td><td class="n">' + g.saisis + '</td><td class="n">' + pc(g.assiduite) +
+          '</td></tr>'; }).join('') + '</tbody></table></div>';
+    brancherLiens($('#r-res'));
+  });
+}
+
+/* ============================================================= paramètres */
+function chargerParametres() {
+  var c = $('#vue-parametres');
+  c.innerHTML = '<p class="note">Chargement…</p>';
+  envoyer({ action: 'service' }).then(function (r) {
+    if (!r.ok) { c.innerHTML = '<div class="vide">' + ech(r.msg) + '</div>'; return; }
+    etat.defs = r.definitions || etat.defs;
+    peindreParametres(r);
+  }).catch(function () { c.innerHTML = '<div class="vide">Service injoignable.</div>'; });
+}
+
+function peindreParametres(r) {
+  var adm = etat.role === 'admin';
+  var q = r.compte;
+  var def = etat.defs || { assiduite: '', regularite: '' };
+  $('#vue-parametres').innerHTML =
+    '<h2>Mon compte</h2>' +
+    '<div class="carte" style="max-width:520px">' +
+    '<h3>' + ech(etat.nom) + '</h3><div class="sous">' +
+    (adm ? 'Administrateur : accès complet, décisions comprises.'
+         : 'Collaborateur : consultation seule.') + '</div>' +
+    '<div class="champ"><label for="m-a">Mot de passe actuel</label>' +
+    '<input id="m-a" type="password" autocomplete="current-password"></div>' +
+    '<div class="champ"><label for="m-n">Nouveau mot de passe</label>' +
+    '<input id="m-n" type="password" autocomplete="new-password"></div>' +
+    '<div class="champ"><label for="m-c">Confirmer</label>' +
+    '<input id="m-c" type="password" autocomplete="new-password"></div>' +
+    '<button class="primaire" id="b-mdp">Changer mon mot de passe</button>' +
+    '<div class="err" id="m-err"></div>' +
+    '<p class="note" style="margin-top:16px">' +
+    '<button class="bascule" id="b-sortir">fermer la session sur ce poste</button></p>' +
+    '</div>' +
+
+    '<h2>Définition des indicateurs</h2>' +
+    '<div class="carte" style="max-width:720px">' +
+    '<h3>Ce que mesurent l’assiduité et la régularité</h3>' +
+    '<div class="sous">Ces textes sont ceux que lit l’équipe. Le calcul, lui, ne change ' +
+    'pas : l’assiduité compare les jours sans absence non justifiée aux jours suivis, ' +
+    'la régularité compare les semaines sans aucune absence aux semaines suivies.</div>' +
+    '<div class="champ"><label for="d-a">Assiduité</label>' +
+    '<textarea id="d-a"' + (adm ? '' : ' disabled') + '>' + ech(def.assiduite) +
+    '</textarea></div>' +
+    '<div class="champ"><label for="d-r">Régularité</label>' +
+    '<textarea id="d-r"' + (adm ? '' : ' disabled') + '>' + ech(def.regularite) +
+    '</textarea></div>' +
+    (adm ? '<button class="primaire" style="max-width:260px" id="b-defs">Enregistrer</button>'
+         : '<p class="note">Seul un administrateur peut modifier ces textes.</p>') +
+    '<div class="err" id="d-err"></div></div>' +
+
+    '<h2>Mise en service</h2>' +
+    (r.debut
+      ? '<div class="carte"><h3>En service depuis le ' +
+        ech(r.debutFr || dateFr(r.debut)) + '</h3>' +
+        '<div class="sous">Les apprenantes actives non scannées sont marquées ' +
+        'absentes à la clôture du soir.</div>'
+      : '<div class="carte"><h3>Phase d’essai</h3><div class="sous">La mise en ' +
+        'service n’est pas déclarée : le scan fonctionne, mais <b>aucune absence ' +
+        'automatique n’est posée</b>. Rien de ce qui est enregistré aujourd’hui ne ' +
+        'compte.</div>') +
+    (adm
+      ? '<div class="champ" style="max-width:260px"><label for="s-date">' +
+        'Date de démarrage officiel</label><input type="date" id="s-date" value="' +
+        ech(r.debut) + '"></div>' +
+        '<button class="primaire" style="max-width:260px" id="b-debut">Enregistrer</button>' +
+        (r.debut ? ' <button class="bascule" id="b-effacer-debut">revenir en phase ' +
+                   'd’essai</button>' : '') +
+        '<div class="err" id="s-err"></div>'
+      : '<p class="note">Seul un administrateur peut changer cette date.</p>') +
+    '</div>' +
+
+    '<h2>Effacer les enregistrements d’essai</h2>' +
+    '<div class="carte danger"><h3>Remise à zéro</h3>' +
+    '<div class="sous">À faire une seule fois, juste avant le démarrage officiel : ' +
+    'les cartes ne sont pas encore distribuées et les patronnes pas encore formées, ' +
+    'donc tout ce qui est enregistré aujourd’hui est du test. ' +
+    '<b>Une copie complète du classeur est prise avant le moindre effacement.</b></div>' +
+    (adm ? formulaireRaz(q) : '<p class="note">Réservé aux administrateurs.</p>') +
+    '</div>' +
+    (r.derniere ? '<p class="note">Dernière remise à zéro : ' +
+      ech(momentFr(r.derniere)) + '</p>' : '');
+
+  $('#b-mdp').onclick = function () {
+    var a = $('#m-a').value, n = $('#m-n').value, c2 = $('#m-c').value;
+    if (n !== c2) { $('#m-err').textContent = 'Les deux saisies diffèrent.';
+                    $('#m-err').className = 'err'; return; }
+    if (n.length < 8) { $('#m-err').textContent = '8 caractères au moins.';
+                        $('#m-err').className = 'err'; return; }
+    envoyer({ action: 'motdepasse', ancien: a, nouveau: n }).then(function (x) {
+      $('#m-err').textContent = x.msg || '';
+      $('#m-err').className = x.ok ? 'ok' : 'err';
+      if (x.ok) { $('#m-a').value = ''; $('#m-n').value = ''; $('#m-c').value = ''; }
+    });
+  };
+  $('#b-sortir').onclick = function () {
+    clearInterval(etat.minuterie);
+    etat = { jeton: '', nom: '', role: '', t: null, vue: 'apercu',
+             filtreNotif: 'attente', triNotif: 'recent', defs: null, minuterie: 0 };
+    $('#ecran-app').classList.remove('on');
+    $('#ecran-connexion').classList.add('on');
+    $('#c-id').value = '';
+    $('#vue-recherche').removeAttribute('data-prete');
+  };
+
+  if (!adm) return;
+  $('#b-defs').onclick = function () {
+    envoyer({ action: 'definitions', assiduite: $('#d-a').value,
+              regularite: $('#d-r').value }).then(function (x) {
+      $('#d-err').textContent = x.msg || '';
+      $('#d-err').className = x.ok ? 'ok' : 'err';
+      if (x.ok) etat.defs = x.definitions;
+    });
+  };
+  $('#b-debut').onclick = function () { envoyerDebut($('#s-date').value); };
+  var be = $('#b-effacer-debut');
+  if (be) be.onclick = function () {
+    if (confirm('Revenir en phase d’essai ? Les absences automatiques s’arrêtent.'))
+      envoyerDebut('');
+  };
+  brancherRaz();
+}
+
+function envoyerDebut(v) {
+  envoyer({ action: 'debut', date: v }).then(function (x) {
+    $('#s-err').textContent = x.msg || '';
+    $('#s-err').className = x.ok ? 'ok' : 'err';
+    if (x.ok) { etat.t = null; setTimeout(chargerParametres, 900); }
+  });
+}
+
+var RAZ = [
+  ['presences', 'Les présences déjà scannées', 'cases', 'presences'],
+  ['scans', 'Le journal des scans', 'lignes', 'scans'],
+  ['signalements', 'Les signalements (abandons, maladies, permissions)', 'lignes', 'signalements'],
+  ['jours', 'Les jours de travail déclarés par les ateliers', 'ateliers', 'jours'],
+  ['pins', 'Les codes PIN des responsables, tous remis à 1234', 'comptes', 'responsables'],
+  ['mdp', 'Les mots de passe du tableau de bord, sauf le vôtre', 'comptes', 'utilisateurs']
+];
+
+function formulaireRaz(q) {
+  return '<div class="coches">' + RAZ.map(function (x) {
+    return '<label><input type="checkbox" class="raz" data-k="' + x[0] +
+      '" checked><span>' + ech(x[1]) +
+      '<em>' + nb(q[x[3]]) + ' ' + x[2] + ' aujourd’hui</em></span></label>';
+  }).join('') +
+  '<label><input type="checkbox" id="raz-sauv" checked><span>Prendre une copie ' +
+  'de sauvegarde du classeur avant d’effacer<em>Vivement conseillé. ' +
+  'Sans elle, rien n’est récupérable.</em></span></label></div>' +
+  '<div class="champ" style="max-width:320px"><label for="raz-c">Pour confirmer, ' +
+  'recopiez REMISE A ZERO</label><input id="raz-c" autocomplete="off" ' +
+  'placeholder="REMISE A ZERO"></div>' +
+  '<button class="b-danger" id="b-raz" disabled>Effacer définitivement</button>' +
+  '<div class="err" id="raz-err"></div>';
+}
+
+function brancherRaz() {
+  var ch = $('#raz-c'), b = $('#b-raz');
+  if (!ch) return;
+  ch.oninput = function () {
+    b.disabled = ch.value.trim().toUpperCase() !== 'REMISE A ZERO';
+  };
+  b.onclick = function () {
+    var quoi = {};
+    document.querySelectorAll('.raz').forEach(function (x) {
+      quoi[x.getAttribute('data-k')] = x.checked; });
+    var liste = RAZ.filter(function (x) { return quoi[x[0]]; })
+                   .map(function (x) { return '· ' + x[1]; }).join('\n');
+    if (!liste) { $('#raz-err').textContent = 'Rien n’a été coché.'; return; }
+    if (!confirm('Effacer définitivement :\n\n' + liste +
+                 '\n\nCette opération ne peut pas être annulée depuis ici.')) return;
+    b.disabled = true;
+    $('#raz-err').textContent = 'Effacement en cours, ne fermez pas la page…';
+    $('#raz-err').className = 'note';
+    envoyer({ action: 'raz', confirmation: ch.value,
+              sansSauvegarde: !$('#raz-sauv').checked, quoi: quoi }).then(function (x) {
+      if (!x.ok) {
+        $('#raz-err').textContent = x.msg; $('#raz-err').className = 'err';
+        b.disabled = false; return;
+      }
+      etat.t = null;
+      alert('Remise à zéro effectuée.\n\n' + x.fait.join('\n') +
+            (x.copie ? '\n\nLa sauvegarde est dans votre Drive.' : ''));
+      chargerParametres();
+    }).catch(function () {
+      $('#raz-err').textContent = 'Service injoignable. Vérifiez le classeur avant de relancer.';
+      $('#raz-err').className = 'err'; b.disabled = false;
+    });
+  };
+}
+</script>
+</body>
+</html>
